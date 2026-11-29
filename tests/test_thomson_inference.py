@@ -2644,3 +2644,47 @@ def test_analysis1_poisson_forward_model_convolves_measured_laser_profile_before
     )
     assert routed["analysis_id"] == 1
     assert routed["laser_spectral_profile_applied"] is True
+
+
+def test_projected_kappa_closure_reports_sixth_moments_only_when_finite():
+    from tis.physics.shared.thomson_inference import _projected_kappa_moment_closure
+
+    fit_covariance = np.diag([1.0, 1.0, 1.0e-8, 2.5e-3])
+    result = _projected_kappa_moment_closure(
+        0.012, 4.0, 532.0, np.pi / 2.0,
+        fit_covariance=fit_covariance,
+    )
+    expected_mu4_over_sigma4 = 3.0 * (2.0 * 4.0 - 3.0) / (2.0 * 4.0 - 5.0)
+    expected_mu6_over_sigma6 = (
+        15.0 * (2.0 * 4.0 - 3.0) ** 2
+        / ((2.0 * 4.0 - 5.0) * (2.0 * 4.0 - 7.0))
+    )
+    expected_sixth_cumulant = expected_mu6_over_sigma6 - 15.0 * expected_mu4_over_sigma4 + 30.0
+
+    assert result["sixth_moment_status"] == "finite_for_kappa_greater_than_3p5"
+    assert result["standardized_sixth_central_moment"] == pytest.approx(expected_mu6_over_sigma6)
+    assert result["sixth_cumulant_standardized"] == pytest.approx(expected_sixth_cumulant)
+    assert result["central_sixth_velocity_moment_m6_s6"] == pytest.approx(
+        expected_mu6_over_sigma6 * result["projected_velocity_standard_deviation_m_s"] ** 6
+    )
+    assert result["moment_covariance_order"][-3:] == [
+        "central_sixth_velocity_moment_m6_s6",
+        "standardized_sixth_central_moment",
+        "sixth_cumulant_standardized",
+    ]
+    covariance = result["moment_covariance"]
+    assert covariance.shape == (6, 6)
+    assert np.all(np.isfinite(covariance))
+    assert np.linalg.eigvalsh(covariance).min() >= -1e-10 * max(
+        float(np.max(np.abs(covariance))), np.finfo(float).tiny
+    )
+
+    boundary = _projected_kappa_moment_closure(
+        0.012, 3.5, 532.0, np.pi / 2.0,
+        fit_covariance=fit_covariance,
+    )
+    assert boundary["sixth_moment_status"] == (
+        "divergent_sixth_absolute_moment_for_kappa_at_or_below_3p5"
+    )
+    assert boundary["standardized_sixth_central_moment"] is None
+    assert boundary["sixth_cumulant_standardized"] is None
