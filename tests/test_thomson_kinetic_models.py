@@ -1517,3 +1517,32 @@ def test_collective_kappa_fit_rejects_non_positive_definite_spectral_covariance(
             initial_density_m3=1.0e19, initial_temperature_eV=150.0,
             initial_kappa=3.5, spectral_covariance=invalid,
         )
+
+
+def test_exact_compton_recoil_relation_matches_compton_wavelength_shift():
+    from tokamak_analysis.thomson_kinetic_models import compton_recoil_wavelength_ratio
+
+    incident_wavelength_nm = 532.0
+    photon_energy_eV = 1239.8419843320026 / incident_wavelength_nm
+    angle = np.pi / 2.0
+    ratio = compton_recoil_wavelength_ratio(photon_energy_eV, angle)
+    predicted_wavelength_nm = incident_wavelength_nm * ratio
+    compton_wavelength_nm = 2.42631023867e-3
+    analytic_wavelength_nm = incident_wavelength_nm + compton_wavelength_nm * (1.0 - np.cos(angle))
+
+    assert predicted_wavelength_nm == pytest.approx(analytic_wavelength_nm, rel=2e-12)
+    assert compton_recoil_wavelength_ratio(photon_energy_eV, 0.0) == pytest.approx(1.0)
+    assert compton_recoil_wavelength_ratio(photon_energy_eV, np.pi) > ratio
+
+
+def test_exact_compton_recoil_relation_broadcasts_and_rejects_invalid_inputs():
+    from tokamak_analysis.thomson_kinetic_models import compton_recoil_wavelength_ratio
+
+    energies = np.array([1.0e3, 2.0e3, 3.0e3])
+    ratios = compton_recoil_wavelength_ratio(energies, np.pi / 2.0)
+    assert ratios.shape == energies.shape
+    assert np.all(ratios > 1.0)
+    with pytest.raises(ValueError, match="positive"):
+        compton_recoil_wavelength_ratio(0.0, np.pi / 2.0)
+    with pytest.raises(ValueError, match="\[0, pi\]"):
+        compton_recoil_wavelength_ratio(1.0e3, 1.5 * np.pi)
