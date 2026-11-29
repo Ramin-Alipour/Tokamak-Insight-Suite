@@ -17210,5 +17210,92 @@
         "tests/test_thomson_inference.py::test_projected_kappa_closure_reports_sixth_moments_only_when_finite"
       ]
     }
+  },
+  {
+    "name": "Projected isotropic Maxwellian EVDF central moments",
+    "equation": "σᵥ²=Tₑ[eV]c²/(mₑc²[eV]); μ₃=0; μ₄=3σᵥ⁴; μ₆=15σᵥ⁶; γ₂=0",
+    "inputs": "T_e [eV] and its uncertainty from the optical Thomson Maxwellian fit",
+    "output": "m²/s², m⁴/s⁴, m⁶/s⁶ and dimensionless standardized moments",
+    "assumptions": "Single isotropic non-relativistic Maxwellian electron population; one-dimensional scattering-vector marginal; exact Gaussian closure.",
+    "status": "D",
+    "category": "Thomson scattering",
+    "execution_contract": {
+      "schema_version": "1.0",
+      "implementation_link_status": "mapped",
+      "function_link": "tis.physics.shared.thomson_inference._fit_noncollective",
+      "formula_key": "projected_maxwellian_gaussian_moments",
+      "input_specs": [
+        {
+          "name": "electron_temperature_eV",
+          "unit": "eV; fitted intrinsic Thomson width converted to temperature",
+          "required": true
+        },
+        {
+          "name": "electron_temperature_uncertainty_eV",
+          "unit": "eV; total first-order fit plus supplied laser/angle calibration uncertainty",
+          "required": true
+        }
+      ],
+      "output_specs": [
+        {
+          "name": "central_second_velocity_moment_m2_s2",
+          "unit": "m^2 s^-2"
+        },
+        {
+          "name": "central_third_velocity_moment_m3_s3",
+          "unit": "m^3 s^-3; zero by Gaussian symmetry"
+        },
+        {
+          "name": "central_fourth_velocity_moment_m4_s4",
+          "unit": "m^4 s^-4"
+        },
+        {
+          "name": "central_sixth_velocity_moment_m6_s6",
+          "unit": "m^6 s^-6"
+        },
+        {
+          "name": "standardized_kurtosis",
+          "unit": "1; exactly 3 under the selected model"
+        },
+        {
+          "name": "excess_kurtosis",
+          "unit": "1; exactly zero under the selected model"
+        },
+        {
+          "name": "standardized_sixth_central_moment",
+          "unit": "1; exactly 15 under the selected model"
+        },
+        {
+          "name": "central_moment_uncertainties",
+          "unit": "first-order delta-method uncertainties conditional on the Maxwellian family"
+        }
+      ],
+      "prerequisites": [
+        "Accepted non-collective isotropic Maxwellian optical Thomson fit.",
+        "This is a model-implied one-dimensional projected closure, not an independently measured EVDF."
+      ],
+      "uncertainty_model": "The dimensional second, fourth and sixth central-moment uncertainties are propagated by first-order differentiation with respect to the fitted electron temperature, using its fit-plus-geometry variance. Standardized Gaussian moments are exact constants conditional on the model and are not assigned empirical uncertainties.",
+      "test_links": [
+        "tests/test_thomson_inference.py::test_maxwellian_primary_analysis_exposes_model_implied_projected_moments"
+      ],
+      "note": "Analytic Gaussian moment closure with numerical software test; not empirical tokamak validation."
+    },
+    "raw_data_to_physics": false,
+    "calibrated_measurements_to_physics": false,
+    "input_data_level": "fitted_physical_parameter_and_covariance",
+    "execution_scope": "analytic_projected_evdf_moment_closure",
+    "analysis_family": "Analysis 1 — Thomson scattering",
+    "subanalysis": "Optical Thomson inference — isotropic Maxwellian projected EVDF moments",
+    "implementation_trace": {
+      "function_link": "tis.physics.shared.thomson_inference._fit_noncollective",
+      "function_links": [
+        "tis.physics.shared.thomson_inference._fit_noncollective"
+      ],
+      "formula_key": "projected_maxwellian_gaussian_moments",
+      "implementation_link_status": "mapped",
+      "test_links": [
+        "tests/test_thomson_inference.py::test_maxwellian_primary_analysis_exposes_model_implied_projected_moments"
+      ]
+    }
   }
 ]
