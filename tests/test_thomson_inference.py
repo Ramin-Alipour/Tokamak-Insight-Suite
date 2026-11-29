@@ -2688,3 +2688,34 @@ def test_projected_kappa_closure_reports_sixth_moments_only_when_finite():
     )
     assert boundary["standardized_sixth_central_moment"] is None
     assert boundary["sixth_cumulant_standardized"] is None
+
+
+def test_maxwellian_primary_analysis_exposes_model_implied_projected_moments():
+    wavelength, signal, _ = _spectral_case(100.0, n=161)
+    result = analyze_thomson_spectra(
+        wavelength, signal[None, :], [0.12],
+        laser_wavelength_nm=532.0,
+        scattering_angle_rad=np.pi / 2.0,
+        instrument_response=np.eye(wavelength.size),
+        model="non_collective_maxwellian",
+        enable_evdf_reconstruction=False,
+    )
+    channel = result["channels"][0]
+    closure = channel["model_implied_projected_evdf_moments"]
+    variance = (
+        channel["electron_temperature_eV"]
+        / 510_998.95069 * 299_792_458.0**2
+    )
+    assert closure["status"] == (
+        "exact_model_implied_isotropic_maxwellian_projected_marginal"
+    )
+    assert closure["central_second_velocity_moment_m2_s2"] == pytest.approx(variance)
+    assert closure["central_third_velocity_moment_m3_s3"] == 0.0
+    assert closure["central_fourth_velocity_moment_m4_s4"] == pytest.approx(3.0 * variance**2)
+    assert closure["central_sixth_velocity_moment_m6_s6"] == pytest.approx(15.0 * variance**3)
+    assert closure["standardized_kurtosis"] == 3.0
+    assert closure["excess_kurtosis"] == 0.0
+    assert closure["standardized_sixth_central_moment"] == 15.0
+    assert closure["sixth_cumulant_standardized"] == 0.0
+    assert closure["central_sixth_velocity_moment_uncertainty_m6_s6"] > 0.0
+    assert "not be presented as a data-driven measurement" in closure["interpretation"]
