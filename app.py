@@ -5661,6 +5661,48 @@ elif page=='Advanced Analysis':
                 result=product_api.run_analysis(selected_id, **{k:resolve_value(v) for k,v in args.items()})
                 st.success('Analysis executed.')
                 st.json(result)
+                if selected_id == 1 and isinstance(result, dict):
+                    # Surface the physical higher-moment closure produced by
+                    # the same registered Analysis-1 fit; do not reinterpret
+                    # spectral wavelength moments as velocity moments.
+                    channels = result.get('channels')
+                    moment_rows = []
+                    if isinstance(channels, list):
+                        for channel_index, channel_result in enumerate(channels):
+                            if not isinstance(channel_result, dict):
+                                continue
+                            closure = (
+                                channel_result.get('model_implied_projected_evdf_moments')
+                                or channel_result.get('projected_evdf_moment_closure')
+                            )
+                            if not isinstance(closure, dict):
+                                continue
+                            moment_rows.append({
+                                'Channel': channel_index,
+                                'Closure status': closure.get('status', 'not reported'),
+                                'Variance μ₂ (m²/s²)': closure.get(
+                                    'central_second_velocity_moment_m2_s2',
+                                    closure.get('velocity_variance_m2_s2'),
+                                ),
+                                'Fourth moment μ₄ (m⁴/s⁴)': closure.get(
+                                    'central_fourth_velocity_moment_m4_s4'
+                                ),
+                                'Sixth moment μ₆ (m⁶/s⁶)': closure.get(
+                                    'central_sixth_velocity_moment_m6_s6'
+                                ),
+                                'Excess kurtosis': closure.get('excess_kurtosis'),
+                                'Standardized μ₆': closure.get(
+                                    'standardized_sixth_central_moment'
+                                ),
+                                'Sixth cumulant': closure.get('sixth_cumulant_standardized'),
+                            })
+                    if moment_rows:
+                        st.markdown('**Physical projected-EVDF moment closure (Analysis 1)**')
+                        st.dataframe(pd.DataFrame(moment_rows), width='stretch', hide_index=True)
+                        st.caption(
+                            'Maxwellian higher moments are exact model-implied Gaussian values, not independent measurements. '
+                            'Kappa sixth-order moments are reported only for κ > 7/2; divergent moments remain unavailable.'
+                        )
                 if selected_id == 81 and isinstance(result, dict):
                     # Render the actual measured-space forward fit, not only its JSON
                     # payload.  The response-aware model is evaluated on the same
