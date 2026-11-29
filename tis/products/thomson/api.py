@@ -30,12 +30,15 @@ def analyze_spectra(*args: Any, **kwargs: Any) -> Any:
     scattering-angle calibration uncertainties (including their cross-covariance)
     are propagated into the fitted temperature, q-parallel flow and analytic
     projected-Kappa moment closure. Dimensional third/fourth central velocity
-    moments and their covariance remain projected-marginal quantities. For
-    kappa > 7/2, the analytic closure additionally returns the finite sixth
-    central moment, standardized sixth central moment and sixth cumulant with
-    delta-method covariance; these outputs are withheld when the corresponding
-    absolute moment diverges. The non-relativistic Maxwellian/Kappa branches
-    additionally report the
+    moments and their covariance remain projected-marginal quantities. The
+    isotropic Maxwellian branch now reports its exact model-implied Gaussian
+    projected moments through sixth order, with uncertainty propagated from
+    the fitted temperature; these are explicitly not data-driven measurements
+    of non-Maxwellian moments. For kappa > 7/2, the analytic closure additionally
+    returns the finite sixth central moment, standardized sixth central moment
+    and sixth cumulant with delta-method covariance; these outputs are withheld
+    when the corresponding absolute moment diverges. The non-relativistic
+    Maxwellian/Kappa branches additionally report the
     identifiable q-direction pressure component and one-dimensional
     projected kinetic-energy flux when the primary fit independently
     identifies absolute density. Total absolute uncertainty is withheld
