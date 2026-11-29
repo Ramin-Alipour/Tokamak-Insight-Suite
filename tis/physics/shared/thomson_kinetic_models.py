@@ -25,6 +25,35 @@ _LANDAU_NODES, _LANDAU_WEIGHTS = leggauss(192)
 _FULL_AXIS_LANDAU_QUADRATURE = {order: leggauss(order) for order in (384, 768, 1536)}
 
 
+def compton_recoil_wavelength_ratio(incident_photon_energy_eV, scattering_angle_rad):
+    r"""Exact Compton wavelength ratio in the electron rest frame.
+
+    For a photon scattered by a free electron initially at rest,
+        lambda_s / lambda_i = 1 + (epsilon_i / m_e c^2) (1 - cos(theta)).
+    Equivalently, epsilon_s / epsilon_i is the reciprocal of this ratio.
+    The angle and photon energy may be broadcast-compatible arrays. This is
+    the recoil factor only; Doppler/Lorentz transformations into and out of
+    the electron rest frame must be applied separately.
+    """
+    energy = np.asarray(incident_photon_energy_eV, dtype=float)
+    angle = np.asarray(scattering_angle_rad, dtype=float)
+    if (energy.dtype.kind not in "iuf" or angle.dtype.kind not in "iuf"
+            or np.any(~np.isfinite(energy)) or np.any(energy <= 0.0)
+            or np.any(~np.isfinite(angle)) or np.any(angle < 0.0)
+            or np.any(angle > np.pi)):
+        raise ValueError(
+            "incident photon energy must be positive and scattering angle must lie in [0, pi]"
+        )
+    try:
+        energy, angle = np.broadcast_arrays(energy, angle)
+    except ValueError as exc:
+        raise ValueError("incident photon energy and scattering angle must be broadcast-compatible") from exc
+    ratio = 1.0 + (energy / E_REST_EV) * (1.0 - np.cos(angle))
+    if np.any(~np.isfinite(ratio)) or np.any(ratio < 1.0):
+        raise FloatingPointError("Compton recoil wavelength ratio is non-finite or below unity")
+    return float(ratio) if ratio.ndim == 0 else ratio
+
+
 def _trapezoid(y, x):
     """NumPy-version-independent trapezoidal integration."""
     integrate = trapezoid
@@ -775,7 +804,13 @@ def relativistic_maxwell_juttner_spectrum(
     recoil_parameter = (
         rest_photon_energy_eV / E_REST_EV * (1.0 - rest_angle_cosine)
     )
-    recoil_ratio = 1.0/(1.0+recoil_parameter)
+    # Exact rest-frame Compton relation: lambda_s'/lambda_i' =
+    # 1 + (h nu_i'/m_e c^2) (1-cos(theta')).  Its reciprocal is the
+    # scattered-to-incident photon-energy ratio used by the KN kernel.
+    recoil_wavelength_ratio = compton_recoil_wavelength_ratio(
+        rest_photon_energy_eV, np.arccos(rest_angle_cosine)
+    )
+    recoil_ratio = 1.0/recoil_wavelength_ratio
     recoil_correction_fraction = float(np.max(1.0-recoil_ratio))
     if (not np.isfinite(recoil_correction_fraction)
             or (not include_compton_recoil and recoil_correction_fraction > recoil_limit)):
