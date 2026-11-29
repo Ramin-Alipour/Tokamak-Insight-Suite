@@ -757,6 +757,45 @@ def _fit_noncollective(
     area_gradient = np.zeros(fit_parameters.size)
     area_gradient[:3] = [width*np.sqrt(2.0*np.pi),0.0,amp*np.sqrt(2.0*np.pi)]
     area_unc = float(np.sqrt(max(float(area_gradient@covariance@area_gradient),0.0)))
+
+    # Exact central moments implied by the selected isotropic Maxwellian
+    # closure. These are model-implied values, not independently measured
+    # higher moments; the separate projected-EVDF inverse remains the route
+    # for testing non-Maxwellian tails or non-equilibrium skewness.
+    velocity_variance = float(te / ELECTRON_REST_ENERGY_EV * C_M_S**2)
+    velocity_variance_uncertainty = float(
+        velocity_variance / te * te_unc
+    )
+    fourth_moment = 3.0 * velocity_variance**2
+    fourth_moment_uncertainty = 6.0 * velocity_variance * velocity_variance_uncertainty
+    sixth_moment = 15.0 * velocity_variance**3
+    sixth_moment_uncertainty = 45.0 * velocity_variance**2 * velocity_variance_uncertainty
+    maxwellian_moment_closure = {
+        "status": "exact_model_implied_isotropic_maxwellian_projected_marginal",
+        "physical_scope": "one_dimensional_scattering_vector_marginal",
+        "central_second_velocity_moment_m2_s2": velocity_variance,
+        "central_second_velocity_moment_uncertainty_m2_s2": velocity_variance_uncertainty,
+        "central_third_velocity_moment_m3_s3": 0.0,
+        "central_fourth_velocity_moment_m4_s4": float(fourth_moment),
+        "central_fourth_velocity_moment_uncertainty_m4_s4": float(fourth_moment_uncertainty),
+        "central_sixth_velocity_moment_m6_s6": float(sixth_moment),
+        "central_sixth_velocity_moment_uncertainty_m6_s6": float(sixth_moment_uncertainty),
+        "standardized_kurtosis": 3.0,
+        "excess_kurtosis": 0.0,
+        "standardized_sixth_central_moment": 15.0,
+        "sixth_cumulant_standardized": 0.0,
+        "standardized_moment_uncertainty": "zero conditional on the exact Gaussian Maxwellian closure; not an empirical uncertainty",
+        "uncertainty_method": "first_order_delta_method_from_total_Te_covariance_including_supplied_laser_angle_calibration",
+        "equations": {
+            "variance": "mu2 = sigma_v^2 = (T_e[eV]/(m_e c^2[eV])) c^2",
+            "third_central_moment": "mu3 = 0",
+            "fourth_central_moment": "mu4 = 3 sigma_v^4",
+            "sixth_central_moment": "mu6 = 15 sigma_v^6",
+            "excess_kurtosis": "mu4/sigma_v^4 - 3 = 0",
+            "standardized_sixth_central_moment": "mu6/sigma_v^6 = 15",
+        },
+        "interpretation": "The closure is imposed by the fitted isotropic Maxwellian family. It must not be presented as a data-driven measurement of skewness, kurtosis or heat flux.",
+    }
     return {
         "electron_temperature_eV": float(te),
         "electron_temperature_uncertainty_eV": te_unc,
@@ -815,6 +854,7 @@ def _fit_noncollective(
         "likelihood": "Gaussian_or_GLS",
         "fitted_spectrum": fitted,
         "captured_spectral_probability": captured_spectral_probability,
+        "model_implied_projected_evdf_moments": maxwellian_moment_closure,
         "spectral_bin_integration": "exact_Gaussian_CDF_finite_volume_bin_averages",
         "fit_parameters": fit_parameters,
         "fit_parameter_names": fit_parameter_names,
