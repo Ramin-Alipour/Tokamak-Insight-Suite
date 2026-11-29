@@ -1018,6 +1018,13 @@ def _projected_kappa_moment_closure(
         "excess_kurtosis": None,
         "central_fourth_moment_standard_uncertainty_m4_s4": None,
         "excess_kurtosis_standard_uncertainty": None,
+        "central_sixth_velocity_moment_m6_s6": None,
+        "standardized_sixth_central_moment": None,
+        "sixth_cumulant_standardized": None,
+        "sixth_moment_status": (
+            "finite_for_kappa_greater_than_3p5" if kappa > 3.5
+            else "divergent_sixth_absolute_moment_for_kappa_at_or_below_3p5"
+        ),
         "moment_covariance_order": [],
         "moment_covariance": None,
         "geometry_uncertainty": {
@@ -1036,6 +1043,8 @@ def _projected_kappa_moment_closure(
             "third_moment": "mu3=0 by symmetry; absolutely finite only for kappa>2",
             "fourth_moment": "mu4=3*sigma_v^4*(2*kappa-3)/(2*kappa-5); finite only for kappa>5/2",
             "excess_kurtosis": "6/(2*kappa-5); finite only for kappa>5/2",
+            "sixth_standardized_central_moment": "mu6/sigma_v^6=15*(2*kappa-3)^2/((2*kappa-5)*(2*kappa-7)); finite only for kappa>7/2",
+            "sixth_standardized_cumulant": "mu6/sigma_v^6 - 15*mu4/sigma_v^4 + 30 for the symmetric Kappa marginal; finite only for kappa>7/2",
         },
         "heat_flux_interpretation": (
             "Zero central third moment is imposed by the symmetric equilibrium Kappa model, not independently inferred."
@@ -1094,6 +1103,49 @@ def _projected_kappa_moment_closure(
             "excess_kurtosis",
         ])
         gradients.extend([mu4_gradient, kurtosis_gradient])
+    if kappa > 3.5:
+        denominator_4 = 2.0*kappa-5.0
+        denominator_6 = 2.0*kappa-7.0
+        standardized_mu4 = 3.0*(2.0*kappa-3.0)/denominator_4
+        standardized_mu6 = (
+            15.0*(2.0*kappa-3.0)**2
+            /(denominator_4*denominator_6)
+        )
+        sixth_cumulant = standardized_mu6 - 15.0*standardized_mu4 + 30.0
+        dlog_mu6_dkappa = (
+            4.0/(2.0*kappa-3.0)
+            - 2.0/denominator_4
+            - 2.0/denominator_6
+        )
+        dmu4_dkappa = -12.0/denominator_4**2
+        result["central_sixth_velocity_moment_m6_s6"] = float(
+            standardized_mu6*sigma_v**6
+        )
+        result["standardized_sixth_central_moment"] = float(standardized_mu6)
+        result["sixth_cumulant_standardized"] = float(sixth_cumulant)
+        mu6_gradient = np.array([
+            6.0*standardized_mu6*sigma_v**6/sigma_nm,
+            standardized_mu6*sigma_v**6*dlog_mu6_dkappa,
+            -6.0*standardized_mu6*sigma_v**6/laser_nm,
+            -3.0*standardized_mu6*sigma_v**6/np.tan(angle/2.0),
+        ])
+        standardized_mu6_gradient = np.array([
+            0.0, standardized_mu6*dlog_mu6_dkappa, 0.0, 0.0
+        ])
+        sixth_cumulant_gradient = np.array([
+            0.0,
+            standardized_mu6*dlog_mu6_dkappa - 15.0*dmu4_dkappa,
+            0.0, 0.0,
+        ])
+        moment_names.extend([
+            "central_sixth_velocity_moment_m6_s6",
+            "standardized_sixth_central_moment",
+            "sixth_cumulant_standardized",
+        ])
+        gradients.extend([
+            mu6_gradient, standardized_mu6_gradient,
+            sixth_cumulant_gradient,
+        ])
     jacobian = np.vstack(gradients)
     moment_covariance = jacobian @ input_covariance @ jacobian.T
     moment_covariance = 0.5*(moment_covariance+moment_covariance.T)
