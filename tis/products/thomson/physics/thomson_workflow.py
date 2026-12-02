@@ -5,6 +5,7 @@ import numpy as np
 from scipy.interpolate import CubicSpline, PchipInterpolator, make_smoothing_spline
 
 from .thomson_scattering import _covariance_is_positive_semidefinite
+from .thomson_scattering import thomson_compton_recoil_diagnostic
 from tis.physics.shared.formula_library import thomson_velocity_projection_relativistic_exact
 
 
@@ -45,6 +46,20 @@ def fit_general_temperature_tensor_thomson_spectra(*args, **kwargs):
     """Fit the general non-gyrotropic 3-D temperature tensor directly to measured TS spectra."""
     from .cts_full_physics import run_advanced_thomson_physics
     return run_advanced_thomson_physics("thomson_full_temperature_tensor_spectral_fit", *args, **kwargs)
+
+
+def _attach_compton_recoil_diagnostic(result, laser_wavelength_nm, scattering_angle_rad):
+    """Attach the exact stationary-electron recoil scale without changing the fit."""
+    if laser_wavelength_nm is None or scattering_angle_rad is None:
+        return result
+    if not isinstance(result, dict):
+        return result
+    enriched = dict(result)
+    enriched["thomson_compton_recoil_diagnostic"] = thomson_compton_recoil_diagnostic(
+        laser_wavelength_nm, scattering_angle_rad
+    )
+    return enriched
+
 
 
 def analyze_thomson_spectra(*args, **kwargs):
@@ -117,6 +132,7 @@ def analyze_thomson_spectra(*args, **kwargs):
             kappa_bounds=kappa_bounds,
             **geometry_options,
         )
+        result = _attach_compton_recoil_diagnostic(result, laser_nm, angle)
         result["analysis_id"] = 1
         result["analysis_model"] = f"noncollective_{distribution_model}_independent_Poisson"
         if radius_metadata is not None:
@@ -180,6 +196,9 @@ def analyze_thomson_spectra(*args, **kwargs):
         result = run_advanced_thomson_physics(
             advanced_models[model], wavelength, spectra, **kwargs
         )
+        result = _attach_compton_recoil_diagnostic(
+            result, kwargs.get("laser_wavelength_nm"), kwargs.get("scattering_angle_rad")
+        )
         result = dict(result)
         result["analysis_id"] = 1
         result["analysis_model"] = model
@@ -190,6 +209,9 @@ def analyze_thomson_spectra(*args, **kwargs):
 
     from tis.physics.shared.thomson_inference import analyze_thomson_spectra as _infer
     result = _infer(*args, **kwargs)
+    result = _attach_compton_recoil_diagnostic(
+        result, kwargs.get("laser_wavelength_nm"), kwargs.get("scattering_angle_rad")
+    )
     if isinstance(result, dict):
         result = dict(result)
         result["analysis_id"] = 1
