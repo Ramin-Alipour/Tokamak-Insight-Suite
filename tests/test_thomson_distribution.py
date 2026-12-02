@@ -2751,3 +2751,62 @@ def test_projected_evdf_fifth_cumulant_and_covariance_match_mixture_and_finite_d
     assert result["moment_covariance"][index, index] == pytest.approx(
         expected_variance, rel=3.0e-4, abs=1.0e-16
     )
+
+
+def test_fifth_evdf_cumulant_is_connected_to_api_dashboard_and_synced_registries():
+    from pathlib import Path
+
+    root = Path(__file__).resolve().parents[1]
+    dashboard = (root / "tis" / "ui" / "product_workspace_page.py").read_text(
+        encoding="utf-8"
+    )
+    assert '"fifth_cumulant_m5_minus_10_mu3_mu2_m5_s5"' in dashboard
+    assert '"standardized_fifth_cumulant"' in dashboard
+
+    diagnostic_root = json.loads(
+        (root / "DIAGNOSTIC_REGISTRY.json").read_text(encoding="utf-8")
+    )
+    diagnostic_packaged = json.loads(
+        (root / "tis" / "data" / "DIAGNOSTIC_REGISTRY.json").read_text(
+            encoding="utf-8"
+        )
+    )
+    assert diagnostic_root == diagnostic_packaged
+    diagnostic = next(
+        item for item in diagnostic_root
+        if item.get("diagnostic") == "Thomson spectral distribution"
+    )
+    diagnostic_outputs = {
+        item["name"] for item in diagnostic["execution_contract"]["output_specs"]
+    }
+    assert {
+        "fifth_cumulant_m5_minus_10_mu3_mu2_m5_s5",
+        "standardized_fifth_cumulant",
+    } <= diagnostic_outputs
+
+    formula_root = json.loads(
+        (root / "FORMULA_REGISTRY.json").read_text(encoding="utf-8")
+    )
+    formula_packaged = json.loads(
+        (root / "tis" / "data" / "FORMULA_REGISTRY.json").read_text(
+            encoding="utf-8"
+        )
+    )
+    assert formula_root == formula_packaged
+    formula = next(
+        item for item in formula_root
+        if item.get("execution_contract", {}).get("formula_key")
+        == "optical_thomson_projected_evdf_velocity_moment_covariance"
+    )
+    assert "κ_5,q=μ_5,q−10μ_3,qμ_2,q" in formula["equation"]
+    covariance_spec = next(
+        item for item in formula["execution_contract"]["output_specs"]
+        if item["name"] == "velocity_moment_covariance"
+    )
+    assert covariance_spec["unit"].startswith("17 x 17")
+    assert {
+        "fifth_cumulant_m5_minus_10_mu3_mu2_m5_s5",
+        "standardized_fifth_cumulant",
+    } <= {
+        item["name"] for item in formula["execution_contract"]["output_specs"]
+    }
