@@ -102,8 +102,8 @@ def analyze_spectral_distribution(*args: Any, **kwargs: Any) -> Any:
     electron_density_flux_per_density_cross_covariance_W_m2 when its
     covariance with the EVDF flux-per-density estimate is known.
     The physical-moment result also returns exact piecewise-linear EVDF
-    moments through sixth order, including the standardized sixth central
-    moment and the sixth cumulant
+    moments through sixth order, including the fifth cumulant κ5=μ5−10μ3μ2,
+    its standardized form and covariance, plus the standardized sixth cumulant
     mu6/sigma6 - 15 mu4/sigma4 - 10 mu3^2/sigma6 + 30, with its analytic
     normalization-aware covariance Jacobian. The historical
     excess_sixth_standardized_central_moment output remains available with
