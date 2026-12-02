@@ -2691,7 +2691,7 @@ def test_projected_evdf_fifth_cumulant_and_covariance_match_mixture_and_finite_d
         _projected_evdf_physical_moments,
     )
 
-    velocity = np.linspace(-9.0, 10.0, 1901)
+    velocity = np.linspace(-9.0, 10.0, 241)
     weights = (0.58, 0.42)
     means = (-0.9, 1.35)
     sigmas = (0.68, 0.91)
@@ -2733,15 +2733,20 @@ def test_projected_evdf_fifth_cumulant_and_covariance_match_mixture_and_finite_d
     index = result["moment_covariance_order"].index(key)
     numerical_gradient = np.empty(velocity.size)
     for column in range(velocity.size):
-        step = max(abs(density[column]) * 1.0e-5, 1.0e-10)
+        step = max(abs(density[column]) * 1.0e-5, 1.0e-14)
         plus, minus = density.copy(), density.copy()
         plus[column] += step
-        minus[column] -= step
-        positive = _projected_evdf_physical_moments(velocity, plus)
-        negative = _projected_evdf_physical_moments(velocity, minus)
-        numerical_gradient[column] = (
-            positive[key] - negative[key]
-        ) / (2.0 * step)
+        if density[column] >= step:
+            minus[column] -= step
+            positive = _projected_evdf_physical_moments(velocity, plus)
+            negative = _projected_evdf_physical_moments(velocity, minus)
+            numerical_gradient[column] = (
+                positive[key] - negative[key]
+            ) / (2.0 * step)
+        else:
+            positive = _projected_evdf_physical_moments(velocity, plus)
+            baseline = _projected_evdf_physical_moments(velocity, density)
+            numerical_gradient[column] = (positive[key] - baseline[key]) / step
     expected_variance = float(numerical_gradient @ covariance @ numerical_gradient)
     assert result["moment_covariance"][index, index] == pytest.approx(
         expected_variance, rel=3.0e-4, abs=1.0e-16
