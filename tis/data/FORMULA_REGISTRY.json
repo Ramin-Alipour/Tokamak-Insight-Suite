@@ -11819,7 +11819,7 @@
     "name": "Optical Thomson projected-EVDF velocity moments and uncertainty propagation",
     "equation": "W_i^(k)=integral_hat_i(v)(v-u_q)^k dv (4-point Gauss-Legendre, exact for piecewise-linear EVDF through k=6); N=Σ_i W_i^(0) f_i; u_q=Σ_i W_i^(1)(0) f_i/N; μ_k,q=Σ_i W_i^(k)(u_q) f_i/N (k=2..6); T_eq,q=(m_e/e)μ_2,q; γ_1,q=μ_3,q/μ_2,q^(3/2); γ_2,q=μ_4,q/μ_2,q²−3; m_6,q=μ_6,q/μ_2,q³; κ_6,q/μ_2,q³=m_6,q−15μ_4,q/μ_2,q²−10μ_3,q²/μ_2,q³+30; ∂M/∂f_i includes the normalization quotient and central-moment chain rule; Cov(M)=J_M Cov(f_q) J_Mᵀ; κ_5,q=μ_5,q−10μ_3,qμ_2,q; κ_5,q/σ_q^5=μ_5,q/σ_q^5−10μ_3,q/σ_q^3",
     "inputs": "Calibrated optical Thomson spectrum, wavelength grid, laser wavelength, scattering angle, measured spectral response matrix, explicit background, optional signal/background covariance and model-discrepancy/systematic covariance, selected velocity grid and regularization.",
-    "output": "Non-negative normalized one-dimensional q-projected EVDF; mean projected flow, variance, standard deviation and directional equivalent temperature; dimensional central third through sixth velocity moments; skewness, excess kurtosis, standardized sixth central moment and legacy Gaussian-reference sixth-moment offset and standardized fifth cumulant and standardized sixth cumulant; 17 x 17 covariance and standard uncertainties in moment_covariance_order. The legacy excess_sixth_standardized_central_moment output is retained as a compatibility alias for the corrected sixth cumulant. Separately reported regularization-choice and parametric-family spreads remain distinct from measurement covariance.",
+    "output": "Non-negative normalized one-dimensional q-projected EVDF; mean projected flow, variance, standard deviation and directional equivalent temperature; dimensional central third through sixth velocity moments; skewness, excess kurtosis, standardized sixth central moment and legacy Gaussian-reference sixth-moment offset and standardized fifth central moment, fifth cumulant, standardized fifth cumulant and standardized sixth cumulant; 17 x 17 covariance and standard uncertainties in moment_covariance_order. The legacy excess_sixth_standardized_central_moment output is retained as a compatibility alias for the corrected sixth cumulant. Separately reported regularization-choice and parametric-family spreads remain distinct from measurement covariance.",
     "assumptions": "Non-relativistic single-particle Doppler mapping Δω=q·v; optically thin Thomson scattering; one scattering view; explicit calibrated response and background. The EVDF is represented as a piecewise-linear interpolant between strictly increasing, possibly nonuniform velocity nodes. Its normalization uses the composite trapezoidal measure, exactly integrating that interpolant. Moments through sixth order use interval-wise four-point Gauss-Legendre quadrature, exact for the piecewise-linear interpolant multiplied by velocity polynomials through degree six. The EVDF is a normalized one-dimensional marginal, not a 3-D distribution or absolute-density estimate. Moment uncertainty is a first-order delta-method approximation conditional on the selected grid, active set, response, background and regularization. The directional equivalent temperature is m_e Var(v_q)/e; Boltzmann's constant is not part of the joule-to-eV conversion.",
     "status": "D",
     "category": "Thomson scattering",
@@ -11913,7 +11913,8 @@
         },
         {
           "name": "velocity_moment_covariance",
-          "unit": "15 x 15 covariance in velocity_moment_covariance_order: mean, variance, standard deviation, directional temperature, central third through sixth moments, skewness, excess kurtosis, standardized fifth moment, standardized sixth central moment, standardized sixth cumulant, and random-energy moments"
+          "unit": "17 x 17 covariance in velocity_moment_covariance_order: mean, variance, standard deviation, directional temperature, central third through sixth moments, skewness, excess kurtosis, standardized fifth moment, fifth cumulant, standardized fifth cumulant, standardized sixth central moment, standardized sixth cumulant, and random-energy moments",
+          "description": "Full 17 x 17 covariance in moment_covariance_order, including fifth cumulant and standardized fifth cumulant."
         },
         {
           "name": "velocity_moment_standard_uncertainty",
@@ -17111,6 +17112,198 @@
         "tests/test_thomson_generalized_dispersion.py::test_tabulated_cts_exact_kinematics_is_reachable_through_registered_product_api",
         "tests/test_thomson_generalized_dispersion.py::test_tabulated_cts_measured_response_conserves_bin_integrated_power_on_nonuniform_grid",
         "tests/test_thomson_generalized_dispersion.py::test_tabulated_cts_response_finite_window_loss_is_explicit_and_never_renormalized"
+      ]
+    }
+  },
+  {
+    "name": "Projected Kappa EVDF sixth-order moments",
+    "equation": "ν=2κ−1; μ₆/σᵥ⁶=15(2κ−3)²/[(2κ−5)(2κ−7)]; κ₆/σᵥ⁶=μ₆/σᵥ⁶−15μ₄/σᵥ⁴+30",
+    "inputs": "σ_λ [nm], κ>7/2, λ₀ [nm], θ [rad], optional fitted-parameter and calibration covariance",
+    "output": "m⁶/s⁶, dimensionless standardized sixth central moment and sixth cumulant",
+    "assumptions": "Symmetric isotropic three-dimensional Kappa EVDF with one-dimensional Student-t q-parallel marginal; absolute sixth moment exists only for κ>7/2.",
+    "status": "D",
+    "category": "Thomson scattering",
+    "execution_contract": {
+      "schema_version": "1.0",
+      "implementation_link_status": "mapped",
+      "function_link": "tis.physics.shared.thomson_inference._projected_kappa_moment_closure",
+      "formula_key": "projected_kappa_sixth_moment",
+      "input_specs": [
+        {
+          "name": "sigma_nm",
+          "unit": "nm",
+          "required": true
+        },
+        {
+          "name": "kappa",
+          "unit": "1; strictly greater than 3.5 for finite sixth absolute moment",
+          "required": true
+        },
+        {
+          "name": "laser_nm",
+          "unit": "nm",
+          "required": true
+        },
+        {
+          "name": "angle",
+          "unit": "rad; strictly between 0 and pi",
+          "required": true
+        },
+        {
+          "name": "fit_covariance",
+          "unit": "mixed fitted-parameter covariance; optional",
+          "required": false
+        },
+        {
+          "name": "laser_wavelength_uncertainty_nm",
+          "unit": "nm; optional 1-sigma",
+          "required": false
+        },
+        {
+          "name": "scattering_angle_uncertainty_rad",
+          "unit": "rad; optional 1-sigma",
+          "required": false
+        },
+        {
+          "name": "laser_angle_covariance_nm_rad",
+          "unit": "nm rad; optional covariance",
+          "required": false
+        }
+      ],
+      "output_specs": [
+        {
+          "name": "central_sixth_velocity_moment_m6_s6",
+          "unit": "m^6 s^-6"
+        },
+        {
+          "name": "standardized_sixth_central_moment",
+          "unit": "1"
+        },
+        {
+          "name": "sixth_cumulant_standardized",
+          "unit": "1"
+        },
+        {
+          "name": "moment_covariance",
+          "unit": "joint covariance in the returned moment_covariance_order"
+        },
+        {
+          "name": "sixth_moment_status",
+          "unit": "text; finite only for kappa>3.5"
+        }
+      ],
+      "prerequisites": [
+        "Finite-variance isotropic Kappa model with explicitly fitted spectral width and Kappa index.",
+        "The result is a one-dimensional scattering-vector marginal, not an unrestricted three-dimensional EVDF."
+      ],
+      "uncertainty_model": "First-order delta-method covariance from the fitted sigma/Kappa covariance and supplied laser-wavelength/scattering-angle covariance. Unprovided fit-geometry cross-covariance is assumed zero and explicitly reported. Divergent moments are withheld, not estimated from a finite velocity grid.",
+      "test_links": [
+        "tests/test_thomson_inference.py::test_projected_kappa_closure_reports_sixth_moments_only_when_finite"
+      ],
+      "note": "Analytic Student-t moments and delta-method uncertainty; software/analytic verification is not empirical tokamak validation."
+    },
+    "raw_data_to_physics": false,
+    "calibrated_measurements_to_physics": false,
+    "input_data_level": "fitted_physical_spectral_parameters_and_calibration_covariance",
+    "execution_scope": "analytic_projected_evdf_moment_closure",
+    "analysis_family": "Analysis 1 — Thomson scattering",
+    "subanalysis": "Optical Thomson inference — isotropic Kappa projected EVDF moments",
+    "implementation_trace": {
+      "function_link": "tis.physics.shared.thomson_inference._projected_kappa_moment_closure",
+      "function_links": [
+        "tis.physics.shared.thomson_inference._projected_kappa_moment_closure"
+      ],
+      "formula_key": "projected_kappa_sixth_moment",
+      "implementation_link_status": "mapped",
+      "test_links": [
+        "tests/test_thomson_inference.py::test_projected_kappa_closure_reports_sixth_moments_only_when_finite"
+      ]
+    }
+  },
+  {
+    "name": "Projected isotropic Maxwellian EVDF central moments",
+    "equation": "σᵥ²=Tₑ[eV]c²/(mₑc²[eV]); μ₃=0; μ₄=3σᵥ⁴; μ₆=15σᵥ⁶; γ₂=0",
+    "inputs": "T_e [eV] and its uncertainty from the optical Thomson Maxwellian fit",
+    "output": "m²/s², m⁴/s⁴, m⁶/s⁶ and dimensionless standardized moments",
+    "assumptions": "Single isotropic non-relativistic Maxwellian electron population; one-dimensional scattering-vector marginal; exact Gaussian closure.",
+    "status": "D",
+    "category": "Thomson scattering",
+    "execution_contract": {
+      "schema_version": "1.0",
+      "implementation_link_status": "mapped",
+      "function_link": "tis.physics.shared.thomson_inference._fit_noncollective",
+      "formula_key": "projected_maxwellian_gaussian_moments",
+      "input_specs": [
+        {
+          "name": "electron_temperature_eV",
+          "unit": "eV; fitted intrinsic Thomson width converted to temperature",
+          "required": true
+        },
+        {
+          "name": "electron_temperature_uncertainty_eV",
+          "unit": "eV; total first-order fit plus supplied laser/angle calibration uncertainty",
+          "required": true
+        }
+      ],
+      "output_specs": [
+        {
+          "name": "central_second_velocity_moment_m2_s2",
+          "unit": "m^2 s^-2"
+        },
+        {
+          "name": "central_third_velocity_moment_m3_s3",
+          "unit": "m^3 s^-3; zero by Gaussian symmetry"
+        },
+        {
+          "name": "central_fourth_velocity_moment_m4_s4",
+          "unit": "m^4 s^-4"
+        },
+        {
+          "name": "central_sixth_velocity_moment_m6_s6",
+          "unit": "m^6 s^-6"
+        },
+        {
+          "name": "standardized_kurtosis",
+          "unit": "1; exactly 3 under the selected model"
+        },
+        {
+          "name": "excess_kurtosis",
+          "unit": "1; exactly zero under the selected model"
+        },
+        {
+          "name": "standardized_sixth_central_moment",
+          "unit": "1; exactly 15 under the selected model"
+        },
+        {
+          "name": "central_moment_uncertainties",
+          "unit": "first-order delta-method uncertainties conditional on the Maxwellian family"
+        }
+      ],
+      "prerequisites": [
+        "Accepted non-collective isotropic Maxwellian optical Thomson fit.",
+        "This is a model-implied one-dimensional projected closure, not an independently measured EVDF."
+      ],
+      "uncertainty_model": "The dimensional second, fourth and sixth central-moment uncertainties are propagated by first-order differentiation with respect to the fitted electron temperature, using its fit-plus-geometry variance. Standardized Gaussian moments are exact constants conditional on the model and are not assigned empirical uncertainties.",
+      "test_links": [
+        "tests/test_thomson_inference.py::test_maxwellian_primary_analysis_exposes_model_implied_projected_moments"
+      ],
+      "note": "Analytic Gaussian moment closure with numerical software test; not empirical tokamak validation."
+    },
+    "raw_data_to_physics": false,
+    "calibrated_measurements_to_physics": false,
+    "input_data_level": "fitted_physical_parameter_and_covariance",
+    "execution_scope": "analytic_projected_evdf_moment_closure",
+    "analysis_family": "Analysis 1 — Thomson scattering",
+    "subanalysis": "Optical Thomson inference — isotropic Maxwellian projected EVDF moments",
+    "implementation_trace": {
+      "function_link": "tis.physics.shared.thomson_inference._fit_noncollective",
+      "function_links": [
+        "tis.physics.shared.thomson_inference._fit_noncollective"
+      ],
+      "formula_key": "projected_maxwellian_gaussian_moments",
+      "implementation_link_status": "mapped",
+      "test_links": [
+        "tests/test_thomson_inference.py::test_maxwellian_primary_analysis_exposes_model_implied_projected_moments"
       ]
     }
   }
