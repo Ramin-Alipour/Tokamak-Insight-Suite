@@ -61,3 +61,25 @@ def test_recoil_diagnostic_is_omitted_when_geometry_is_not_supplied():
     fit = {"electron_temperature_eV": 12.0}
 
     assert _attach_compton_recoil_diagnostic(fit, 532.0, None) is fit
+
+
+
+def test_canonical_analysis_one_path_attaches_recoil_diagnostic(monkeypatch):
+    import tis.physics.shared.thomson_inference as shared_inference
+    from tis.products.thomson.physics.thomson_workflow import analyze_thomson_spectra
+
+    monkeypatch.setattr(
+        shared_inference,
+        "analyze_thomson_spectra",
+        lambda *args, **kwargs: {"electron_temperature_eV": 8.0},
+    )
+    result = analyze_thomson_spectra(
+        np.linspace(526.0, 538.0, 21),
+        np.ones(21),
+        laser_wavelength_nm=532.0,
+        scattering_angle_rad=np.pi / 2.0,
+    )
+
+    assert result["analysis_id"] == 1
+    assert result["electron_temperature_eV"] == 8.0
+    assert result["thomson_compton_recoil_diagnostic"]["photon_energy_eV"] > 0.0
