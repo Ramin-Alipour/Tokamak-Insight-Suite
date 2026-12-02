@@ -5662,6 +5662,18 @@ elif page=='Advanced Analysis':
                 st.success('Analysis executed.')
                 st.json(result)
                 if selected_id == 1 and isinstance(result, dict):
+                    recoil = result.get('thomson_compton_recoil_diagnostic')
+                    if isinstance(recoil, dict):
+                        st.markdown('**Compton recoil scale (stationary-electron reference)**')
+                        st.metric(
+                            'Dimensionless recoil parameter Δλ/λ₀',
+                            f"{recoil.get('dimensionless_recoil_parameter', float('nan')):.6g}",
+                        )
+                        st.caption(
+                            f"Compton wavelength shift: {recoil.get('compton_wavelength_shift_nm_stationary_electron', float('nan')):.6g} nm. "
+                            "This is a kinematic regime diagnostic, not a thermal-electron spectral correction."
+                        )
+                if selected_id == 1 and isinstance(result, dict):
                     # Surface the physical higher-moment closure produced by
                     # the same registered Analysis-1 fit; do not reinterpret
                     # spectral wavelength moments as velocity moments.
