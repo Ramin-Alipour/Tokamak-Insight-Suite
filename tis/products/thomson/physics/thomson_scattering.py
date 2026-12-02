@@ -39,6 +39,46 @@ def _covariance_is_positive_semidefinite(covariance, *, rtol=1e-10):
     eigenvalues = np.linalg.eigvalsh(correlation)
     return bool(float(np.min(eigenvalues)) >= -float(rtol))
 
+# Exact SI constants used by the stationary-electron Compton recoil diagnostic.
+_PLANCK_CONSTANT_J_S = 6.62607015e-34
+_SPEED_OF_LIGHT_M_S = 299792458.0
+_ELECTRON_REST_ENERGY_EV = 510998.95069
+_COMPTON_WAVELENGTH_NM = (
+    _PLANCK_CONSTANT_J_S * _SPEED_OF_LIGHT_M_S
+    / (_ELECTRON_REST_ENERGY_EV * 1.602176634e-19) * 1e9
+)
+
+
+def thomson_compton_recoil_diagnostic(laser_wavelength_nm, scattering_angle_rad):
+    """Quantify the stationary-electron Compton recoil scale for an optical TS geometry.
+
+    The exact Compton relation is Δλ = λ_C (1 - cos θ).  The dimensionless
+    recoil parameter x = Δλ/λ_0 also equals (E_γ/m_e c²)(1-cos θ), and the
+    scattered-photon energy ratio for a stationary electron is E'/E = 1/(1+x).
+    This is a regime diagnostic only: it is not a moving-electron spectral
+    kernel and must not be used to add recoil to a thermal Thomson fit.
+    """
+    wavelength = _positive_finite_scalar(laser_wavelength_nm, "laser_wavelength_nm")
+    angle = _positive_finite_scalar(scattering_angle_rad, "scattering_angle_rad")
+    if angle >= np.pi:
+        raise ValueError("scattering_angle_rad must lie strictly between 0 and pi")
+    one_minus_cosine = 1.0 - float(np.cos(angle))
+    shift_nm = _COMPTON_WAVELENGTH_NM * one_minus_cosine
+    recoil_parameter = shift_nm / wavelength
+    photon_energy_ev = (_PLANCK_CONSTANT_J_S * _SPEED_OF_LIGHT_M_S
+                        / (wavelength * 1e-9) / 1.602176634e-19)
+    return {
+        "laser_wavelength_nm": wavelength,
+        "scattering_angle_rad": angle,
+        "photon_energy_eV": float(photon_energy_ev),
+        "compton_wavelength_shift_nm_stationary_electron": float(shift_nm),
+        "dimensionless_recoil_parameter": float(recoil_parameter),
+        "stationary_electron_scattered_to_incident_photon_energy_ratio": float(1.0 / (1.0 + recoil_parameter)),
+        "physical_scope": "stationary_free_electron_kinematic_reference_only_not_a_thermal_or_bulk_velocity_spectrum",
+        "equation": "Delta_lambda = h/(m_e*c) * (1 - cos(theta)); x = Delta_lambda/lambda_0; E_prime/E = 1/(1+x)",
+    }
+
+
 # Classical Thomson-scattering differential cross-section and calibrated-power density inversion.
 _ELECTRON_CLASSICAL_RADIUS_M = 2.8179403262e-15
 
