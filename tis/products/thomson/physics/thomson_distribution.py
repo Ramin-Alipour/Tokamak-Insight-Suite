@@ -162,6 +162,8 @@ def _projected_evdf_physical_moments(
         "skewness",
         "excess_kurtosis",
         "standardized_fifth_central_moment",
+        "fifth_cumulant_m5_minus_10_mu3_mu2_m5_s5",
+        "standardized_fifth_cumulant",
         "standardized_sixth_central_moment",
         "standardized_sixth_cumulant",
         "mean_random_kinetic_energy_parallel_eV",
@@ -215,6 +217,17 @@ def _projected_evdf_physical_moments(
             mu5_gradient / variance**2.5
             - 2.5 * mu5 * variance_gradient / variance**3.5
         )
+        # The fifth cumulant removes the Gaussian pair-contraction term:
+        # kappa_5 = mu_5 - 10 mu_3 mu_2.  Keep it distinct from mu_5.
+        fifth_cumulant = mu5 - 10.0 * mu3 * variance
+        fifth_cumulant_gradient = (
+            mu5_gradient
+            - 10.0 * (variance * mu3_gradient + mu3 * variance_gradient)
+        )
+        standardized_fifth_cumulant_gradient = (
+            fifth_cumulant_gradient / variance**2.5
+            - 2.5 * fifth_cumulant * variance_gradient / variance**3.5
+        )
         standardized_sixth_gradient = (
             mu6_gradient / variance**3
             - 3.0 * mu6 * variance_gradient / variance**4
@@ -239,7 +252,8 @@ def _projected_evdf_physical_moments(
             mean_gradient, variance_gradient, sigma_gradient, temperature_gradient,
             mu3_gradient, mu4_gradient, mu5_gradient, mu6_gradient,
             skewness_gradient, kurtosis_gradient,
-            standardized_fifth_gradient, standardized_sixth_gradient,
+            standardized_fifth_gradient, fifth_cumulant_gradient,
+            standardized_fifth_cumulant_gradient, standardized_sixth_gradient,
             standardized_sixth_cumulant_gradient,
             mean_energy_gradient, energy_variance_gradient,
         ))
@@ -579,6 +593,8 @@ def _projected_evdf_physical_moments(
         "skewness": float(skewness),
         "excess_kurtosis": float(excess_kurtosis),
         "standardized_fifth_central_moment": float(standardized_fifth),
+        "fifth_cumulant_m5_minus_10_mu3_mu2_m5_s5": float(mu5 - 10.0 * mu3 * variance),
+        "standardized_fifth_cumulant": float((mu5 - 10.0 * mu3 * variance) / variance**2.5),
         "standardized_sixth_central_moment": float(standardized_sixth),
         "standardized_sixth_cumulant": float(standardized_sixth_cumulant),
         # Preserve the historical Gaussian-reference offset without calling it
@@ -643,6 +659,8 @@ def _projected_evdf_physical_moments(
             "fifth_central": "mu_5,q = integral((v_q-u_q)^5 f_q(v_q) dv_q)",
             "sixth_central": "mu_6,q = integral((v_q-u_q)^6 f_q(v_q) dv_q)",
             "standardized_fifth": "lambda_5,q = mu_5,q / sigma_q^5",
+            "fifth_cumulant": "kappa_5,q = mu_5,q - 10 mu_3,q sigma_q^2",
+            "standardized_fifth_cumulant": "kappa_5,q / sigma_q^5",
             "standardized_sixth_central_moment": "m_6,q = mu_6,q / sigma_q^6",
             "standardized_sixth_cumulant": "kappa_6,q/sigma_q^6 = mu_6,q/sigma_q^6 - 15 mu_4,q/sigma_q^4 - 10 mu_3,q^2/sigma_q^6 + 30",
             "legacy_excess_sixth": "legacy_excess_sixth = mu_6,q/sigma_q^6 - 15; Gaussian-reference offset only, not the sixth cumulant",
