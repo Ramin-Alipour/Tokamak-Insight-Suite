@@ -235,6 +235,8 @@ def render_product_workspace_page(st: Any) -> None:
                                 "skewness",
                                 "excess_kurtosis",
                                 "standardized_fifth_central_moment",
+                                "fifth_cumulant_m5_minus_10_mu3_mu2_m5_s5",
+                                "standardized_fifth_cumulant",
                                 "standardized_sixth_central_moment",
                                 "standardized_sixth_cumulant",
                                 "excess_sixth_standardized_central_moment",
