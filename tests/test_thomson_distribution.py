@@ -2684,3 +2684,65 @@ def test_sixth_cumulant_is_connected_to_dashboard_and_both_scientific_registries
     )
     assert "κ_6,q" in formula["equation"]
     assert "15 x N Jacobian" in formula["execution_contract"]["uncertainty_model"]
+
+
+def test_projected_evdf_fifth_cumulant_and_covariance_match_mixture_and_finite_difference():
+    from tis.products.thomson.physics.thomson_distribution import (
+        _projected_evdf_physical_moments,
+    )
+
+    velocity = np.linspace(-9.0, 10.0, 1901)
+    weights = (0.58, 0.42)
+    means = (-0.9, 1.35)
+    sigmas = (0.68, 0.91)
+    density = sum(
+        weight * np.exp(-0.5 * ((velocity - mean) / sigma) ** 2)
+        / (np.sqrt(2.0 * np.pi) * sigma)
+        for weight, mean, sigma in zip(weights, means, sigmas)
+    )
+    density /= np.trapz(density, velocity)
+    covariance = np.diag((0.003 * density + 1.0e-9) ** 2)
+    result = _projected_evdf_physical_moments(velocity, density, covariance)
+
+    mean = sum(w * m for w, m in zip(weights, means))
+    variance = sum(
+        w * (sigma**2 + (component_mean - mean)**2)
+        for w, component_mean, sigma in zip(weights, means, sigmas)
+    )
+    mu3 = sum(
+        w * ((component_mean - mean)**3 + 3.0 * (component_mean - mean) * sigma**2)
+        for w, component_mean, sigma in zip(weights, means, sigmas)
+    )
+    mu5 = sum(
+        w * (
+            (component_mean - mean)**5
+            + 10.0 * (component_mean - mean)**3 * sigma**2
+            + 15.0 * (component_mean - mean) * sigma**4
+        )
+        for w, component_mean, sigma in zip(weights, means, sigmas)
+    )
+    expected_kappa5 = mu5 - 10.0 * mu3 * variance
+    assert result["fifth_cumulant_m5_minus_10_mu3_mu2_m5_s5"] == pytest.approx(
+        expected_kappa5, rel=2.0e-3
+    )
+    assert result["standardized_fifth_cumulant"] == pytest.approx(
+        expected_kappa5 / variance**2.5, rel=2.0e-3
+    )
+
+    key = "standardized_fifth_cumulant"
+    index = result["moment_covariance_order"].index(key)
+    numerical_gradient = np.empty(velocity.size)
+    for column in range(velocity.size):
+        step = max(abs(density[column]) * 1.0e-5, 1.0e-10)
+        plus, minus = density.copy(), density.copy()
+        plus[column] += step
+        minus[column] -= step
+        positive = _projected_evdf_physical_moments(velocity, plus)
+        negative = _projected_evdf_physical_moments(velocity, minus)
+        numerical_gradient[column] = (
+            positive[key] - negative[key]
+        ) / (2.0 * step)
+    expected_variance = float(numerical_gradient @ covariance @ numerical_gradient)
+    assert result["moment_covariance"][index, index] == pytest.approx(
+        expected_variance, rel=3.0e-4, abs=1.0e-16
+    )
