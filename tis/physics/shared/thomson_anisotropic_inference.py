@@ -591,6 +591,42 @@ def fit_gyrotropic_bi_maxwellian_thomson(
         else _projected_velocity_variance_from_tensor(thermal_covariance, q)
     )
     projected_variance_expected = _E * directional / _ME
+
+    # Propagate the fitted (T_parallel, T_perpendicular) covariance through
+    # the gyrotropic second-moment closure. Fit covariance is in physical eV
+    # units here because the log-parameter Jacobian is applied immediately above.
+    temperature_covariance = None
+    directional_temperature_covariance = None
+    thermal_tensor_covariance_per_view = None
+    anisotropy_ratio_uncertainty = None
+    if reportable_anisotropy and parameter_covariance is not None:
+        temperature_covariance = 0.5 * (
+            parameter_covariance[:2, :2] + parameter_covariance[:2, :2].T
+        )
+        directional_jacobian = np.column_stack((mu2, 1.0 - mu2))
+        directional_temperature_covariance = (
+            directional_jacobian @ temperature_covariance @ directional_jacobian.T
+        )
+        directional_temperature_covariance = 0.5 * (
+            directional_temperature_covariance + directional_temperature_covariance.T
+        )
+        ratio_gradient = np.array([1.0 / tperp, -tpar / (tperp * tperp)])
+        ratio_variance = float(ratio_gradient @ temperature_covariance @ ratio_gradient)
+        anisotropy_ratio_uncertainty = float(np.sqrt(max(ratio_variance, 0.0)))
+
+        identity = np.eye(3)
+        tensor_covariances = []
+        for field_direction in b:
+            bb = np.outer(field_direction, field_direction)
+            d_tensor_d_tpar = (_E / _ME) * bb
+            d_tensor_d_tperp = (_E / _ME) * (identity - bb)
+            tensor_jacobian = np.column_stack((
+                d_tensor_d_tpar.reshape(-1), d_tensor_d_tperp.reshape(-1)
+            ))
+            tensor_cov = tensor_jacobian @ temperature_covariance @ tensor_jacobian.T
+            tensor_covariances.append(0.5 * (tensor_cov + tensor_cov.T))
+        thermal_tensor_covariance_per_view = np.asarray(tensor_covariances)
+
     return {
         "model": "gyrotropic_bi_maxwellian_nonrelativistic_optical_thomson",
         "model_validity": {
@@ -603,6 +639,18 @@ def fit_gyrotropic_bi_maxwellian_thomson(
         "electron_temperature_parallel_eV": tpar,
         "electron_temperature_perpendicular_eV": tperp,
         "thermal_velocity_covariance_tensor_per_view_m2_s2": thermal_covariance,
+        "temperature_covariance_eV2": temperature_covariance,
+        "temperature_standard_uncertainty_eV": (
+            None if temperature_covariance is None
+            else np.sqrt(np.maximum(np.diag(temperature_covariance), 0.0))
+        ),
+        "directional_temperature_covariance_eV2": directional_temperature_covariance,
+        "directional_temperature_standard_uncertainty_eV": (
+            None if directional_temperature_covariance is None
+            else np.sqrt(np.maximum(np.diag(directional_temperature_covariance), 0.0))
+        ),
+        "thermal_velocity_covariance_tensor_covariance_per_view": thermal_tensor_covariance_per_view,
+        "temperature_anisotropy_ratio_standard_uncertainty": anisotropy_ratio_uncertainty,
         "projected_velocity_variance_from_tensor_m2_s2": projected_variance_from_tensor,
         "projected_velocity_variance_expected_m2_s2": projected_variance_expected,
         "projected_velocity_variance_relative_residual": (
@@ -611,6 +659,11 @@ def fit_gyrotropic_bi_maxwellian_thomson(
                  / projected_variance_expected
         ),
         "thermal_velocity_covariance_definition": "(e/m_e) * [T_perp I + (T_parallel-T_perp) b b^T]; temperatures are in eV",
+        "moment_uncertainty_propagation": (
+            "Delta-method propagation from the fitted joint (T_parallel,T_perpendicular) covariance; "
+            "directional temperatures use T_q=mu^2*T_parallel+(1-mu^2)*T_perpendicular; "
+            "each per-view 3-D velocity-covariance tensor uses its own supplied magnetic-field direction"
+        ),
         "temperature_anisotropy_ratio_parallel_over_perpendicular": (
             float(tpar / tperp) if tpar is not None and tperp is not None else None
         ),

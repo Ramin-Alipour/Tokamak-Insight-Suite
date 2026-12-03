@@ -234,6 +234,9 @@ def test_dashboard_routes_calibrated_anisotropic_spectra_to_joint_physical_fit()
     assert result["model"] == "gyrotropic_bi_maxwellian_nonrelativistic_optical_thomson"
     assert result["model_validity"]["relativistic_corrections"] is False
     assert result["directional_temperature_eV"].shape == (3,)
+    assert result["temperature_covariance_eV2"].shape == (2, 2)
+    assert result["directional_temperature_covariance_eV2"].shape == (3, 3)
+    assert result["thermal_velocity_covariance_tensor_covariance_per_view"].shape == (3, 9, 9)
 
 
 

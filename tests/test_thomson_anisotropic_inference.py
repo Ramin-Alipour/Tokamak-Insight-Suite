@@ -62,6 +62,23 @@ def test_joint_anisotropic_optical_fit_recovers_parallel_and_perpendicular_tempe
     )
     assert np.max(np.abs(result["projected_velocity_variance_relative_residual"])) < 1e-12
     assert result["temperature_anisotropy_ratio_parallel_over_perpendicular"] == pytest.approx(900.0 / 250.0)
+    temperature_covariance = result["temperature_covariance_eV2"]
+    directional_covariance = result["directional_temperature_covariance_eV2"]
+    tensor_covariances = result["thermal_velocity_covariance_tensor_covariance_per_view"]
+    assert temperature_covariance.shape == (2, 2)
+    assert directional_covariance.shape == (3, 3)
+    assert tensor_covariances.shape == (3, 9, 9)
+    np.testing.assert_allclose(temperature_covariance, temperature_covariance.T, atol=1e-12)
+    np.testing.assert_allclose(directional_covariance, directional_covariance.T, atol=1e-12)
+    design = np.column_stack(((q @ b) ** 2, 1.0 - (q @ b) ** 2))
+    np.testing.assert_allclose(directional_covariance, design @ temperature_covariance @ design.T, rtol=1e-12, atol=1e-12)
+    assert np.all(np.linalg.eigvalsh(temperature_covariance) >= -1e-10)
+    assert np.all(np.linalg.eigvalsh(directional_covariance) >= -1e-10)
+    for tensor_covariance in tensor_covariances:
+        np.testing.assert_allclose(tensor_covariance, tensor_covariance.T, atol=1e-12)
+        assert np.min(np.linalg.eigvalsh(tensor_covariance)) >= -1e-10
+    assert np.all(np.isfinite(result["temperature_standard_uncertainty_eV"]))
+    assert np.isfinite(result["temperature_anisotropy_ratio_standard_uncertainty"])
     for tensor in covariance:
         np.testing.assert_allclose(tensor, tensor.T, rtol=1e-12, atol=1e-12)
         assert np.min(np.linalg.eigvalsh(tensor)) > 0.0
@@ -107,6 +124,9 @@ def test_single_pitch_angle_does_not_report_separate_anisotropy_temperatures():
     assert result["anisotropy_identifiability"] == "non_identifiable"
     assert result["electron_temperature_parallel_eV"] is None
     assert result["electron_temperature_perpendicular_eV"] is None
+    assert result["temperature_covariance_eV2"] is None
+    assert result["directional_temperature_covariance_eV2"] is None
+    assert result["thermal_velocity_covariance_tensor_covariance_per_view"] is None
     assert np.isfinite(result["directional_temperature_eV"][0])
 
 
@@ -768,3 +788,22 @@ def test_bikappa_gls_rejects_non_psd_systematic_covariance():
             instrument_response_matrix=np.eye(wavelength.size),
             systematic_covariance=invalid,
         )
+
+
+def test_gyrotropic_temperature_uncertainty_is_exposed_through_registered_product_api():
+    from tis.products.thomson.api import fit_gyrotropic
+
+    wavelength, spectra, b, q = _synthetic_spectra()
+    result = fit_gyrotropic(
+        wavelength, spectra, laser_wavelength_nm=1064.0,
+        scattering_angle_rad=np.pi / 2.0, magnetic_field_unit=b,
+        scattering_vector_unit=q, instrument_response_matrix=np.eye(wavelength.size),
+        initial_temperature_parallel_eV=700.0,
+        initial_temperature_perpendicular_eV=350.0,
+        temperature_bounds_eV=(20.0, 3000.0),
+        flow_bounds_m_s=(-1.0e6, 1.0e6),
+    )
+    assert result["model"] == "gyrotropic_bi_maxwellian_nonrelativistic_optical_thomson"
+    assert result["temperature_covariance_eV2"].shape == (2, 2)
+    assert result["directional_temperature_covariance_eV2"].shape == (3, 3)
+    assert result["thermal_velocity_covariance_tensor_covariance_per_view"].shape == (3, 9, 9)
