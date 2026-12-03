@@ -164,7 +164,11 @@ def test_dashboard_exposes_fixed_operator_joint_spatial_thomson_mode():
     joint.set_value(True).run()
     assert any(item.label.startswith("Fixed measured/researcher-supplied spatial mixing matrix") for item in app.file_uploader)
     psf_mode = next(item for item in app.selectbox if item.label == "Spatial PSF forward operator")
-    assert psf_mode.options == ["identity", "gaussian_sigma", "measured_matrix"]
+    assert psf_mode.options == [
+        "No additional PSF (mixing matrix is already the complete operator)",
+        "Finite-volume Gaussian PSF with supplied sigma",
+        "Researcher-supplied measured PSF matrix",
+    ]
     psf_mode.set_value("gaussian_sigma").run()
     assert any(item.label.startswith("Gaussian spatial PSF sigma") for item in app.text_input)
     psf_mode.set_value("measured_matrix").run()
