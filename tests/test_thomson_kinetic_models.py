@@ -1607,7 +1607,7 @@ def test_kappa_finite_bin_positive_tail_avoids_cdf_cancellation():
         _wavelength_edges,
     )
 
-    wavelength = np.linspace(538.0, 540.0, 13)
+    wavelength = np.linspace(700.0, 702.0, 13)
     spectrum = _kappa_bin_average_spectral_density(
         wavelength, 532.0, np.pi / 2.0, 300.0, 0.0, 2.0
     )
