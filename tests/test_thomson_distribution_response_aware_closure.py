@@ -81,6 +81,69 @@ def test_projected_evdf_moment_closure_includes_measured_response():
     )
 
 
+
+
+
+def test_spectral_evdf_closure_uses_exact_piecewise_linear_moments_on_nonuniform_grid():
+    from tis.physics.shared.thomson_distribution import (
+        _higher_order_spectral_evdf_closure,
+    )
+
+    wavelength = np.linspace(499.0, 501.0, 9)
+    spectral = np.exp(-0.5 * ((wavelength - 500.1) / 0.3) ** 2)
+    spectral_statistics = {
+        "wavelength_nm": wavelength,
+        "quadrature": np.ones(wavelength.size),
+        "corrected": spectral,
+    }
+    velocity = np.array([-5.0, -3.2, -1.1, -0.2, 1.7, 4.9, 8.0]) * 1.0e5
+    density = np.array([0.03, 0.18, 0.62, 0.91, 0.55, 0.12, 0.015])
+
+    result = _higher_order_spectral_evdf_closure(
+        spectral_statistics, spectral_statistics, velocity, density
+    )
+    actual = result["intrinsic_projected_evdf_central_velocity_moments_m_s"]
+
+    # Independent high-order Gauss-Legendre integration of the piecewise-linear
+    # EVDF interpolant; this does not reuse the production moment-weight helper.
+    nodes, weights = np.polynomial.legendre.leggauss(16)
+    raw_integrals = np.zeros(7)
+    for left, right, f_left, f_right in zip(
+        velocity[:-1], velocity[1:], density[:-1], density[1:]
+    ):
+        half = 0.5 * (right - left)
+        midpoint = 0.5 * (right + left)
+        points = midpoint + half * nodes
+        interpolated = (
+            (right - points) / (right - left) * f_left
+            + (points - left) / (right - left) * f_right
+        )
+        for order in range(7):
+            raw_integrals[order] += half * np.sum(
+                weights * points**order * interpolated
+            )
+    raw = raw_integrals / raw_integrals[0]
+    mean = raw[1]
+    central = np.array([
+        sum(
+            __import__("math").comb(order, power)
+            * (-mean) ** (order - power) * raw[power]
+            for power in range(order + 1)
+        )
+        for order in range(7)
+    ])
+    assert result["intrinsic_evdf_mean_velocity_parallel_m_s"] == pytest.approx(
+        mean, rel=2e-13, abs=1e-8
+    )
+    for order in range(2, 7):
+        assert actual[order] == pytest.approx(
+            central[order], rel=2e-12, abs=1e-8
+        )
+    assert result["intrinsic_evdf_moment_quadrature"] == (
+        "exact_intervalwise_piecewise_linear_Gauss_Legendre_through_sixth_order"
+    )
+
+
 def test_projected_evdf_accepts_discrepancy_and_systematic_covariance_without_parametric_model():
     wavelength = np.linspace(1059.5, 1060.5, 81)
     laser = 1060.0

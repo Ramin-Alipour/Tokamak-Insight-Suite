@@ -162,15 +162,21 @@ def _higher_order_spectral_evdf_closure(
             or np.any(np.diff(velocity) <= 0.0)
             or np.any(~np.isfinite(density)) or np.any(density < 0.0)):
         raise ValueError("higher-order EVDF closure requires a finite non-negative density on a strictly increasing velocity grid")
-    from scipy.integrate import trapezoid
-    norm = float(trapezoid(density, velocity))
-    if not np.isfinite(norm) or norm <= 0.0:
-        raise ValueError("higher-order EVDF closure requires positive finite probability normalization")
-    pdf = density / norm
-    mean = float(trapezoid(velocity * pdf, velocity))
+    # Use the same exact piecewise-linear finite-volume moment operator as
+    # the canonical EVDF inverse. Trapezoidal integration of (v-u)^n f(v)
+    # is not exact on nonuniform grids for n >= 2 and can make the spectral
+    # closure disagree with the EVDF's own reported physical moments.
+    from .thomson_evdf import _piecewise_linear_evdf_moments_through_sixth
+    physical_moments = _piecewise_linear_evdf_moments_through_sixth(
+        velocity, density
+    )
+    mean = float(physical_moments["mean"])
     velocity_moments = {
-        order: float(trapezoid((velocity - mean) ** order * pdf, velocity))
-        for order in range(2, 7)
+        2: float(physical_moments["variance"]),
+        3: float(physical_moments["third"]),
+        4: float(physical_moments["fourth"]),
+        5: float(physical_moments["fifth"]),
+        6: float(physical_moments["sixth"]),
     }
     units = {
         2: "nm^2", 3: "nm^3", 4: "nm^4", 5: "nm^5", 6: "nm^6",
@@ -186,6 +192,9 @@ def _higher_order_spectral_evdf_closure(
         },
         "intrinsic_projected_evdf_central_velocity_moments_m_s": velocity_moments,
         "intrinsic_evdf_mean_velocity_parallel_m_s": mean,
+        "intrinsic_evdf_moment_quadrature": (
+            "exact_intervalwise_piecewise_linear_Gauss_Legendre_through_sixth_order"
+        ),
         "spectral_moment_definition": "mu_n_lambda = integral((lambda-lambda_bar)^n S(lambda) d_lambda) / integral(S(lambda) d_lambda), using signed background-subtracted finite-volume bins",
         "evdf_moment_definition": "mu_n,q = integral((v_q-u_q)^n f_q(v_q) dv_q), using the normalized projected q-parallel marginal",
         "comparison_scope": "Measured-vs-forward spectral residuals include the measured detector response. Intrinsic EVDF velocity moments are a separate physical marginal and are not directly equated to wavelength moments.",
