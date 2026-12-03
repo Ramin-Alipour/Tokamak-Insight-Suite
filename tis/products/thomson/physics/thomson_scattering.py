@@ -42,10 +42,9 @@ def _covariance_is_positive_semidefinite(covariance, *, rtol=1e-10):
 # Exact SI constants used by the stationary-electron Compton recoil diagnostic.
 _PLANCK_CONSTANT_J_S = 6.62607015e-34
 _SPEED_OF_LIGHT_M_S = 299792458.0
-_ELECTRON_REST_ENERGY_EV = 510998.95069
+_ELECTRON_MASS_KG = 9.1093837015e-31
 _COMPTON_WAVELENGTH_NM = (
-    _PLANCK_CONSTANT_J_S * _SPEED_OF_LIGHT_M_S
-    / (_ELECTRON_REST_ENERGY_EV * 1.602176634e-19) * 1e9
+    _PLANCK_CONSTANT_J_S / (_ELECTRON_MASS_KG * _SPEED_OF_LIGHT_M_S) * 1e9
 )
 
 
