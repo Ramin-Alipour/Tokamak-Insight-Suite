@@ -1062,7 +1062,7 @@ elif page=='Spectral Analysis':
             spatial_kappa_index_text=None
             spatial_fit_kappa_index=False
             if joint_spatial_spectral:
-                spatial_mixing_upload=st.file_uploader('Nominal measured/researcher-supplied spatial mixing matrix CSV (detector channels × radial nodes)',type=['csv','txt'],key='ts_infer_spatial_mixing')
+                spatial_mixing_upload=st.file_uploader('Fixed measured/researcher-supplied spatial mixing matrix CSV (detector channels × radial nodes)',type=['csv','txt'],key='ts_infer_spatial_mixing')
                 spatial_psf_mode=st.selectbox(
                     'Spatial PSF forward operator',
                     ['identity','gaussian_sigma','measured_matrix'],
