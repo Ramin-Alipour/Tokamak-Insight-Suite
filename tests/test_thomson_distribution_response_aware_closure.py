@@ -145,6 +145,9 @@ def test_spectral_evdf_closure_uses_exact_piecewise_linear_moments_on_nonuniform
     assert result["intrinsic_evdf_moment_quadrature"] == (
         "exact_intervalwise_piecewise_linear_Gauss_Legendre_through_sixth_order"
     )
+    assert result["velocity_quadrature"] == (
+        "exact_intervalwise_piecewise_linear_Gauss_Legendre_through_sixth_order"
+    )
 
 
 def test_projected_evdf_accepts_discrepancy_and_systematic_covariance_without_parametric_model():
