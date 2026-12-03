@@ -755,6 +755,66 @@ def fit_general_temperature_tensor_thomson_spectra(
         delta=(forward(parameters)-spectra).ravel()
         return np.linalg.solve(chol,delta)
 
+    # Deterministic data-informed start: estimate each view's centroid and
+    # variance from its positive background-subtracted spectrum, then solve
+    # q_i^T T q_i = T_q,i and q_i . u = u_q,i.  These are initialization
+    # statistics only; the final estimate still comes from the full
+    # finite-bin physical forward model and supplied response/covariance.
+    data_seed = p0.copy()
+    projected_temperature = []
+    projected_flow = []
+    moment_valid = True
+    for view, row in enumerate(spectra):
+        edge_count = max(2, n_wave // 12)
+        edge_level = float(np.median(np.r_[row[:edge_count], row[-edge_count:]]))
+        weights = np.maximum(row - edge_level, 0.0) * widths
+        area = float(np.sum(weights))
+        if not np.isfinite(area) or area <= np.finfo(float).tiny:
+            moment_valid = False
+            break
+        centroid = float(np.sum(weights * wavelength) / area)
+        variance = float(np.sum(weights * (wavelength - centroid) ** 2) / area)
+        if not np.isfinite(variance) or variance <= 0.0:
+            moment_valid = False
+            break
+        sigma_velocity = (centroid * 0.0 + np.sqrt(variance)) * 299792458.0 / (laser * q_factor)
+        projected_temperature.append(_M_E * sigma_velocity**2 / _E)
+        projected_flow.append(299792458.0 / q_factor * (1.0 - centroid / laser))
+    if moment_valid:
+        tensor_coefficients, *_ = np.linalg.lstsq(
+            dyads, np.asarray(projected_temperature, dtype=float), rcond=None
+        )
+        tensor_estimate = np.array([
+            [tensor_coefficients[0], tensor_coefficients[3], tensor_coefficients[4]],
+            [tensor_coefficients[3], tensor_coefficients[1], tensor_coefficients[5]],
+            [tensor_coefficients[4], tensor_coefficients[5], tensor_coefficients[2]],
+        ])
+        tensor_estimate = 0.5 * (tensor_estimate + tensor_estimate.T)
+        eigenvalues, eigenvectors = np.linalg.eigh(tensor_estimate)
+        if np.all(np.isfinite(eigenvalues)) and np.max(eigenvalues) > 0.0:
+            # A tiny positive floor gives the Cholesky parameterization a
+            # valid seed without clipping or altering the fitted solution.
+            floor = max(float(np.max(eigenvalues)) * 1.0e-6, 1.0e-6)
+            tensor_estimate = (eigenvectors * np.maximum(eigenvalues, floor)) @ eigenvectors.T
+            try:
+                seed_cholesky = np.linalg.cholesky(tensor_estimate)
+                data_seed[:6] = [
+                    np.log(seed_cholesky[0, 0]), seed_cholesky[1, 0],
+                    np.log(seed_cholesky[1, 1]), seed_cholesky[2, 0],
+                    seed_cholesky[2, 1], np.log(seed_cholesky[2, 2]),
+                ]
+                flow_estimate, *_ = np.linalg.lstsq(
+                    directions, np.asarray(projected_flow, dtype=float), rcond=None
+                )
+                if np.all(np.isfinite(flow_estimate)) and np.all(
+                    np.abs(flow_estimate) <= float(maximum_flow_beta) * 299792458.0
+                ):
+                    data_seed[6:9] = flow_estimate
+                # Retain whichever physically admissible start better matches
+                # the measured spectra under the complete forward operator.
+                if np.linalg.norm(residual(data_seed)) < np.linalg.norm(residual(p0)):
+                    p0 = data_seed
+
     flow_limit=float(maximum_flow_beta)
     beta_limit=float(maximum_projected_rms_beta)
     tail_probability_limit=float(maximum_projected_superluminal_tail_probability)
