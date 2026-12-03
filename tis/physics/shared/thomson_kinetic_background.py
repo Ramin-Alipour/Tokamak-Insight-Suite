@@ -163,10 +163,11 @@ def _estimate_kinetic_initial_from_spectrum(wavelength_nm, measured_spectrum, la
     q = 2.0*np.sin(angle/2.0)
     temperature = _E_REST_EV * variance / (laser*q)**2
     flow = _C * (1.0-center/laser) / q
-    if physical_model == "kappa":
+    if physical_model in {"maxwellian", "kappa"}:
         return np.array([
-            np.clip(temperature, 1.0e-3, 0.005*_E_REST_EV),
-            np.clip(flow, -0.05*_C, 0.05*_C), 4.0,
+            np.clip(temperature, 1.0e-3, 0.009*_E_REST_EV),
+            np.clip(flow, -0.09*_C, 0.09*_C),
+            *([4.0] if physical_model == "kappa" else []),
         ], dtype=float)
     return np.array([
         np.clip(temperature, 1.0e-3, 1.0e6),
@@ -232,6 +233,8 @@ def fit_noncollective_kinetic_thomson_with_background(
         raise ValueError("physical_model must be 'maxwellian', 'kappa' or 'relativistic_maxwell_juttner'")
     if not isinstance(include_compton_recoil, (bool, np.bool_)):
         raise ValueError("include_compton_recoil must be boolean")
+    if include_compton_recoil and physical_model != "relativistic_maxwell_juttner":
+        raise ValueError("Compton recoil is available only for relativistic Maxwell-Juttner inference")
     initial_source = "user_supplied"
     if physical_initial is None:
         p0 = _estimate_kinetic_initial_from_spectrum(
@@ -303,8 +306,12 @@ def fit_noncollective_kinetic_thomson_with_background(
     )
 
     if physical_bounds is None:
-        lower = np.r_[1e-4, -0.95 * _C, 1.500001] if physical_model == "kappa" else np.array([1e-4, -0.95 * _C])
-        upper = np.r_[2e6, 0.95 * _C, 100.0] if physical_model == "kappa" else np.array([2e6, 0.95 * _C])
+        if physical_model == "kappa":
+            lower, upper = np.r_[1e-4, -0.09 * _C, 1.500001], np.r_[0.009 * _E_REST_EV, 0.09 * _C, 100.0]
+        elif physical_model == "maxwellian":
+            lower, upper = np.array([1e-4, -0.09 * _C]), np.array([0.009 * _E_REST_EV, 0.09 * _C])
+        else:
+            lower, upper = np.array([1e-4, -0.95 * _C]), np.array([2e6, 0.95 * _C])
     else:
         lower, upper = (np.asarray(v, dtype=float).copy() for v in physical_bounds)
         if lower.shape != p0.shape or upper.shape != p0.shape or np.any(~np.isfinite(lower)) or np.any(~np.isfinite(upper)):
