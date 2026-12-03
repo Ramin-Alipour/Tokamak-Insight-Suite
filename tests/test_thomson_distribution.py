@@ -1061,6 +1061,18 @@ def test_projected_evdf_spectral_closure_compares_central_moments_through_sixth_
     assert all(np.isfinite(value) for value in higher["spectral_central_moment_residuals_measured_minus_forward"].values())
     assert "not directly equated" in higher["comparison_scope"]
 
+    from pathlib import Path
+    root = Path(__file__).resolve().parents[1]
+    dashboard = (root / "tis" / "ui" / "product_workspace_page.py").read_text(encoding="utf-8")
+    assert "higher_order_moment_closure" in dashboard
+    registry = json.loads((root / "DIAGNOSTIC_REGISTRY.json").read_text(encoding="utf-8"))
+    packaged = json.loads((root / "tis" / "data" / "DIAGNOSTIC_REGISTRY.json").read_text(encoding="utf-8"))
+    assert registry == packaged
+    diagnostic = next(item for item in registry if item["diagnostic"] == "Thomson spectral distribution")
+    assert "higher_order_spectral_evdf_moment_closure" in {
+        item["name"] for item in diagnostic["execution_contract"]["output_specs"]
+    }
+
 def test_projected_evdf_connection_requires_explicit_scattering_geometry():
     wavelength = np.linspace(520.0, 544.0, 121)
     signal = np.exp(-0.5 * ((wavelength - 532.0) / 2.0) ** 2) + 0.1

@@ -329,6 +329,17 @@ def render_product_workspace_page(st: Any) -> None:
                             "grid. The covariance retains correlations among the reported "
                             "moments and the projected random-energy moments."
                         )
+                    spectral_closure = projected.get("spectral_moment_closure", {})
+                    st.markdown("**Same-spectrum response-aware moment closure (orders 2–6)**")
+                    st.json({
+                        "status": spectral_closure.get("status"),
+                        "centroid_closure_residual_nm": spectral_closure.get("centroid_closure_residual_nm"),
+                        "variance_closure_residual_nm2": spectral_closure.get("variance_closure_residual_nm2"),
+                        "higher_order_moment_closure": spectral_closure.get(
+                            "higher_order_moment_closure",
+                            {"status": "not available from this solver result"},
+                        ),
+                    })
                     st.markdown("**EVDF inverse numerical contract**")
                     st.write({
                         "velocity_moment_quadrature": projected.get("velocity_moment_quadrature"),
