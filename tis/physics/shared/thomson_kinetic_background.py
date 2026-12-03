@@ -202,16 +202,27 @@ def fit_noncollective_kinetic_thomson_with_background(
     laser_spectrum_quadrature_order=9,
     physical_bounds=None, max_nfev=5000,
 ):
-    """Fit a Kappa or relativistic Maxwell-Juttner optical spectrum plus structured background.
+    """Fit Maxwellian, isotropic Kappa, or relativistic Maxwell-Juttner TS spectra.
 
-    physical_initial order is [Te_eV, flow_projection_m_s, kappa] for Kappa,
-    and [Te_eV, flow_projection_m_s] for Maxwell-Juttner. Amplitude is profiled
-    linearly with the background coefficients. Kappa is the finite-variance
-    isotropic Student-t projection; it is not the generalized Skolar plasma
-    dispersion-function method. MJ uses the polarized single-particle forward
-    model and its explicit Thomson/Compton recoil contract. Laser-wavelength and
-    scattering-angle calibration covariance is propagated by symmetric refits
-    into the full physical/amplitude/background parameter covariance.
+    For q=2 sin(theta/2), the non-relativistic model uses
+    lambda_c=lambda_0(1-q*u_q/c) and
+    sigma_lambda=lambda_0*q*sqrt(T_e/(m_e*c^2/e)). Maxwellian bins integrate
+    the normal CDF; Kappa bins integrate the Student-t marginal with
+    nu=2*kappa-1 and scale=sigma_lambda*sqrt((nu-2)/nu), requiring kappa>3/2.
+    Both non-relativistic closures are explicitly restricted to the declared
+    asymptotic domain T_e/(m_e*c^2/e)<=0.01 and |u_q|/c<=0.1. The relativistic
+    Maxwell-Juttner branch integrates the polarized single-particle kernel
+    over finite detector bins and supports exact Compton recoil/Klein-Nishina
+    weighting when explicitly selected.
+
+    The physical spectrum is convolved with the measured column-normalized
+    detector response. Spectral amplitude and structured detector background
+    are profiled linearly in the same GLS metric; local joint covariance
+    includes physical/nuisance cross terms and optional measurement,
+    model-discrepancy, systematic, and laser/angle calibration contributions.
+    Kappa is the isotropic finite-variance projected marginal, not the
+    generalized Skolar plasma dispersion-function method. Absolute density
+    is not identifiable from a freely amplitude-scaled normalized shape.
     """
     from scipy.optimize import least_squares
     from .thomson_background import _background_design
@@ -622,6 +633,20 @@ def fit_noncollective_kinetic_thomson_with_background(
         "reportable_as_primary_inference": True,
         "model": f"non_collective_{physical_model}_with_structured_detector_background",
         "physical_model": physical_model,
+        "forward_model_equations": {
+            "scattering_vector_magnitude": "q=2*sin(scattering_angle_rad/2)",
+            "nonrelativistic_doppler_centre": "lambda_c=lambda_0*(1-q*u_q/c)",
+            "nonrelativistic_thermal_width": "sigma_lambda=lambda_0*q*sqrt(T_e/(m_e*c^2/e))",
+            "maxwellian_bin_probability": "Phi((lambda_hi-lambda_c)/sigma_lambda)-Phi((lambda_lo-lambda_c)/sigma_lambda)",
+            "kappa_projected_marginal": "StudentT(nu=2*kappa-1, scale=sigma_lambda*sqrt((nu-2)/nu)); kappa>3/2",
+            "kappa_bin_probability": "F_t((lambda_hi-lambda_c)/scale;nu)-F_t((lambda_lo-lambda_c)/scale)",
+            "relativistic_model": "finite-bin quadrature of polarized Maxwell-Juttner single-particle scattering; optional exact Compton four-momentum recoil and Klein-Nishina weighting",
+            "detector_response": "y_detected=R*(p_bin/Delta_lambda), with measured column-normalized R",
+            "likelihood": "GLS residual whitening using measurement+model_discrepancy+systematic covariance when supplied",
+            "nuisance_profile": "linear GLS profiling of non-negative signal amplitude and selected structured background basis",
+        },
+        "solver_method": "bounded_trust_region_least_squares_with_profiled_linear_nuisance_GLS",
+        "finite_bin_forward_model": True,
         "physical_parameter_names": ["electron_temperature_eV", "electron_velocity_projection_m_s"] + (["kappa_index"] if physical_model == "kappa" else []),
         "physical_parameters": fit.x.copy(),
         "physical_initial": p0.copy(),

@@ -1583,6 +1583,10 @@ def test_noncollective_maxwellian_structured_background_fit_recovers_physical_pa
     assert result["jacobian_rank"] == result["jacobian_parameter_count"]
     assert result["fitted_thomson_spectrum"].shape == measured.shape
     assert result["absolute_density_inferred"] is False
+    assert result["finite_bin_forward_model"] is True
+    assert result["solver_method"] == "bounded_trust_region_least_squares_with_profiled_linear_nuisance_GLS"
+    assert "Phi(" in result["forward_model_equations"]["maxwellian_bin_probability"]
+    assert result["forward_model_equations"]["detector_response"].startswith("y_detected=R*")
 
 
 def test_noncollective_maxwellian_finite_bin_probability_conserves_captured_area():

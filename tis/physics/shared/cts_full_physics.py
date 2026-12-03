@@ -932,9 +932,14 @@ def run_advanced_thomson_physics(model, *args, **kwargs):
       - thomson_relativistic_3d_evdf: general Cartesian 3-D velocity-space inversion with exact Lorentz aberration, relativistic Doppler kinematics and optional Compton/Klein-Nishina recoil; a full-rank multi-view data operator is required to report the 3-D EVDF.
       - thomson_relativistic_exact_flow_projection: exact relativistic Doppler inversion for one fitted q-parallel bulk-flow projection (not a distribution mean or 3-D flow).
       - thomson_n_population_relativistic_fit: measured-spectrum inversion of a finite 2–8 component relativistic Maxwell-Juttner mixture, with ordered temperatures, simplex number fractions, optional component-specific q-flow, measured response, structured background, joint measurement/model-discrepancy covariance and a scaled-Jacobian identifiability gate.
-      - thomson_kinetic_background_fit: finite-bin Kappa or bin-averaged relativistic
-        Maxwell-Juttner physical fit with detector background, instrument response,
-        measurement/model-discrepancy/systematic covariance and joint nuisance covariance.
+      - thomson_kinetic_background_fit: finite-bin non-relativistic Maxwellian,
+        finite-variance isotropic Kappa, or relativistic Maxwell-Juttner optical
+        Thomson fit. Maxwellian bins use Gaussian-CDF differences; Kappa bins use
+        Student-t CDF differences with nu=2*kappa-1 and kappa>3/2; the relativistic
+        branch integrates the polarized single-particle kernel and optionally
+        exact Compton recoil/Klein-Nishina weighting. All branches include the
+        measured detector response, structured background, GLS covariance,
+        local joint nuisance covariance, and explicit identifiability gates.
       - thomson_projected_evdf_poisson: finite-bin non-negative projected-EVDF inversion using the exact independent-Poisson count likelihood and a constrained normalized density.
       - thomson_projected_evdf: response-aware non-negative inversion of the
         measured optical Thomson electron feature to its 1-D q-projected VDF;
