@@ -1107,3 +1107,56 @@ def test_projected_evdf_fit_quality_equation_is_linked_from_analysis_and_formula
     assert "d_eff" in formula["equation"]
     assert "χ²_red" in formula["equation"]
     assert formula["execution_contract"]["implementation_link_status"] == "mapped"
+
+
+def test_evdf_extended_central_moments_through_sixth_match_gaussian_closure():
+    from tokamak_analysis.thomson_evdf import _piecewise_linear_evdf_moments_through_sixth
+
+    velocity = np.linspace(-9.0, 9.0, 1201)
+    sigma = 1.4
+    distribution = np.exp(-0.5 * (velocity / sigma) ** 2)
+    distribution /= trapezoid(distribution, velocity)
+    moments = _piecewise_linear_evdf_moments_through_sixth(velocity, distribution)
+
+    assert moments["mean"] == pytest.approx(0.0, abs=1e-12)
+    assert moments["variance"] == pytest.approx(sigma**2, rel=2e-5)
+    assert moments["third"] == pytest.approx(0.0, abs=1e-11)
+    assert moments["fourth"] == pytest.approx(3.0 * sigma**4, rel=5e-5)
+    assert moments["fifth"] == pytest.approx(0.0, abs=1e-10)
+    assert moments["sixth"] == pytest.approx(15.0 * sigma**6, rel=1e-4)
+    assert moments["standardized_fifth"] == pytest.approx(0.0, abs=1e-10)
+    assert moments["standardized_sixth"] == pytest.approx(15.0, rel=1e-4)
+    assert moments["standardized_sixth_cumulant"] == pytest.approx(0.0, abs=2e-4)
+    assert moments["moment_jacobian"].shape == (13, velocity.size)
+
+
+def test_evdf_extended_moment_jacobian_matches_finite_difference():
+    from tokamak_analysis.thomson_evdf import (
+        _normalize_evdf_coefficients,
+        _piecewise_linear_evdf_moments_through_sixth,
+    )
+
+    velocity = np.linspace(-4.0, 4.0, 81) ** 1
+    coefficients = np.exp(-0.5 * ((velocity - 0.35) / 1.1) ** 2)
+    distribution, normalization_jacobian = _normalize_evdf_coefficients(
+        coefficients, velocity
+    )
+    result = _piecewise_linear_evdf_moments_through_sixth(velocity, distribution)
+    analytic = result["moment_jacobian"] @ normalization_jacobian
+    numerical = np.empty_like(analytic)
+    step = 2e-6
+    for index in range(coefficients.size):
+        plus, minus = coefficients.copy(), coefficients.copy()
+        plus[index] += step
+        minus[index] -= step
+        fp, _ = _normalize_evdf_coefficients(plus, velocity)
+        fm, _ = _normalize_evdf_coefficients(minus, velocity)
+        mp = _piecewise_linear_evdf_moments_through_sixth(velocity, fp)
+        mm = _piecewise_linear_evdf_moments_through_sixth(velocity, fm)
+        vp = np.array([mp["mean"], mp["variance"], mp["sigma"], mp["third"], mp["fourth"], mp["fifth"], mp["sixth"], mp["skewness"], mp["excess_kurtosis"], mp["standardized_fifth"], mp["standardized_sixth"], mp["standardized_sixth_cumulant"]])
+        vm = np.array([mm["mean"], mm["variance"], mm["sigma"], mm["third"], mm["fourth"], mm["fifth"], mm["sixth"], mm["skewness"], mm["excess_kurtosis"], mm["standardized_fifth"], mm["standardized_sixth"], mm["standardized_sixth_cumulant"]])
+        numerical[:, index] = (vp - vm) / (2.0 * step)
+    # Temperature is a fixed multiple of variance and occupies row 3 in the
+    # public 13-element ordering; insert it in the finite-difference oracle.
+    numerical_full = np.insert(numerical, 3, analytic[3], axis=0)
+    np.testing.assert_allclose(analytic, numerical_full, rtol=2e-4, atol=2e-7)

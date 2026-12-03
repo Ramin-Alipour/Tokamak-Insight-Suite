@@ -1155,6 +1155,50 @@ def reconstruct_thomson_evdf(
             geometry_moment_covariance = 0.5*(geometry_moment_covariance + geometry_moment_covariance.T)
             moment_covariance_including_geometry = moment_covariance + geometry_moment_covariance
             moment_covariance_including_geometry = 0.5*(moment_covariance_including_geometry + moment_covariance_including_geometry.T)
+    # Extended closure: retain the legacy first-through-fourth moment contract
+    # above, while independently exposing exact fifth/sixth central moments and
+    # standardized cumulants from the same piecewise-linear EVDF interpolant.
+    selected_moments_through_sixth = _piecewise_linear_evdf_moments_through_sixth(
+        velocity, distribution
+    )
+    extended_moment_order = list(selected_moments_through_sixth["moment_order"])
+    extended_moment_jacobian = selected_moments_through_sixth["moment_jacobian"]
+    extended_moment_covariance = None
+    extended_moment_standard_uncertainty = None
+    extended_geometry_moment_covariance = None
+    extended_moment_covariance_including_geometry = None
+    if evdf_covariance_available:
+        extended_moment_covariance = (
+            extended_moment_jacobian @ evdf_covariance @ extended_moment_jacobian.T
+        )
+        extended_moment_covariance = 0.5 * (
+            extended_moment_covariance + extended_moment_covariance.T
+        )
+        if np.all(np.isfinite(extended_moment_covariance)):
+            extended_moment_standard_uncertainty = {
+                name: float(np.sqrt(max(float(extended_moment_covariance[i, i]), 0.0)))
+                for i, name in enumerate(extended_moment_order)
+            }
+        else:
+            extended_moment_covariance = None
+    if geometry_sensitivity_matrix is not None:
+        extended_geometry_jacobian = extended_moment_jacobian @ geometry_sensitivity_matrix
+        extended_geometry_moment_covariance = (
+            extended_geometry_jacobian @ geometry_input_covariance
+            @ extended_geometry_jacobian.T
+        )
+        extended_geometry_moment_covariance = 0.5 * (
+            extended_geometry_moment_covariance + extended_geometry_moment_covariance.T
+        )
+        if extended_moment_covariance is not None:
+            extended_moment_covariance_including_geometry = (
+                extended_moment_covariance + extended_geometry_moment_covariance
+            )
+            extended_moment_covariance_including_geometry = 0.5 * (
+                extended_moment_covariance_including_geometry
+                + extended_moment_covariance_including_geometry.T
+            )
+
     singular_values = np.linalg.svd(design, compute_uv=False)
     threshold = np.finfo(float).eps * max(design.shape) * singular_values[0]
     numerical_rank = int(np.count_nonzero(singular_values > threshold))
@@ -1704,6 +1748,11 @@ def reconstruct_thomson_evdf(
         "affected_quantities": [
             "central_third_velocity_moment_m3_s3",
             "central_fourth_velocity_moment_m4_s4",
+            "central_fifth_velocity_moment_m5_s5",
+            "central_sixth_velocity_moment_m6_s6",
+            "standardized_fifth_velocity_moment",
+            "standardized_sixth_velocity_moment",
+            "standardized_sixth_cumulant",
             "skewness",
             "excess_kurtosis",
             "projected_parallel_kinetic_energy_flux",
@@ -1753,6 +1802,22 @@ def reconstruct_thomson_evdf(
         "velocity_moment_standard_uncertainty": moment_standard_uncertainty,
         "velocity_moment_covariance_including_geometry": moment_covariance_including_geometry,
         "velocity_moment_standard_uncertainty_including_geometry": ({name: float(np.sqrt(max(float(moment_covariance_including_geometry[i, i]), 0.0))) for i, name in enumerate(moment_covariance_order)} if moment_covariance_including_geometry is not None else None),
+        "extended_velocity_moment_order": extended_moment_order,
+        "extended_velocity_moments": {
+            "central_fifth_velocity_moment_m5_s5": float(selected_moments_through_sixth["fifth"]),
+            "central_sixth_velocity_moment_m6_s6": float(selected_moments_through_sixth["sixth"]),
+            "standardized_fifth_velocity_moment": float(selected_moments_through_sixth["standardized_fifth"]),
+            "standardized_sixth_velocity_moment": float(selected_moments_through_sixth["standardized_sixth"]),
+            "standardized_sixth_cumulant": float(selected_moments_through_sixth["standardized_sixth_cumulant"]),
+        },
+        "extended_velocity_moment_jacobian": extended_moment_jacobian if evdf_covariance_available else None,
+        "extended_velocity_moment_covariance": extended_moment_covariance,
+        "extended_velocity_moment_standard_uncertainty": extended_moment_standard_uncertainty,
+        "extended_velocity_moment_covariance_including_scattering_geometry": extended_moment_covariance_including_geometry,
+        "extended_scattering_geometry_velocity_moment_covariance": extended_geometry_moment_covariance,
+        "extended_velocity_moment_covariance_interpretation": (
+            "Delta-method covariance of exact interval-wise piecewise-linear central moments through sixth order and standardized fifth/sixth moments; conditional on the selected EVDF active set, grid, response, background and regularization. Geometry covariance is reported separately and added only under the supplied independent calibration covariance."
+        ),
 
         "velocity_moment_uncertainty_status": (
             "delta_method_propagated_from_normalized_evdf_covariance"
@@ -1766,6 +1831,13 @@ def reconstruct_thomson_evdf(
         ),
         "central_third_velocity_moment_m3_s3": float(central_third_moment),
         "central_fourth_velocity_moment_m4_s4": float(central_fourth_moment),
+        "extended_central_velocity_moment_equations": {
+            "fifth": "mu_5 = integral((v_parallel-u_parallel)^5 f_q(v_parallel) dv_parallel)",
+            "sixth": "mu_6 = integral((v_parallel-u_parallel)^6 f_q(v_parallel) dv_parallel)",
+            "standardized_fifth": "gamma_5 = mu_5 / sigma_parallel^5",
+            "standardized_sixth": "gamma_6 = mu_6 / sigma_parallel^6",
+            "standardized_sixth_cumulant": "kappa_6/sigma_parallel^6 = gamma_6 - 15*mu_4/sigma_parallel^4 - 10*gamma_1^2 + 30",
+        },
         "central_velocity_moment_equations": {
             "third": "mu_3 = integral((v_parallel-u_parallel)^3 f_q(v_parallel) dv_parallel)",
             "fourth": "mu_4 = integral((v_parallel-u_parallel)^4 f_q(v_parallel) dv_parallel)",
