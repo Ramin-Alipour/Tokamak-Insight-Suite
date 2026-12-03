@@ -814,6 +814,10 @@ def fit_general_temperature_tensor_thomson_spectra(
                 # the measured spectra under the complete forward operator.
                 if np.linalg.norm(residual(data_seed)) < np.linalg.norm(residual(p0)):
                     p0 = data_seed
+            except np.linalg.LinAlgError:
+                # The supplied/user seed remains valid when the moment-derived
+                # positive-definite parameterization cannot be constructed.
+                pass
 
     flow_limit=float(maximum_flow_beta)
     beta_limit=float(maximum_projected_rms_beta)
