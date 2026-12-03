@@ -1160,3 +1160,23 @@ def test_evdf_extended_moment_jacobian_matches_finite_difference():
     # public 13-element ordering; insert it in the finite-difference oracle.
     numerical_full = np.insert(numerical, 3, analytic[3], axis=0)
     np.testing.assert_allclose(analytic, numerical_full, rtol=2e-4, atol=2e-7)
+
+
+def test_product_api_exposes_extended_projected_evdf_moments():
+    from tis.products.thomson.api import reconstruct_projected_evdf
+
+    wavelength, signal, background = _case()
+    result = reconstruct_projected_evdf(
+        wavelength, signal,
+        laser_wavelength_nm=500.0,
+        scattering_angle_rad=np.pi / 2,
+        instrument_response_matrix=np.eye(wavelength.size),
+        background_signal=background,
+        regularization_strength=1e-3,
+        velocity_limit_m_s=8.0e4,
+        velocity_points=81,
+        signal_uncertainty=np.full(signal.size, 0.5),
+    )
+    assert result["extended_velocity_moment_covariance"].shape == (13, 13)
+    assert result["extended_velocity_moments"]["central_sixth_velocity_moment_m6_s6"] > 0.0
+    assert "standardized_sixth_cumulant" in result["extended_velocity_moment_order"]

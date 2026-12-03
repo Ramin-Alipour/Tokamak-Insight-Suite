@@ -132,6 +132,16 @@ MODEL_LABELS["landau_fdt_full_em_response"] = "Full-EM CTS — conserving Landau
 MODEL_LABELS["landau_fdt_full_em_field_fluctuations"] = "Full-EM CTS — Maxwell propagation of Landau–FDT electric and magnetic fluctuations"
 
 MODEL_PHYSICS_NOTES = {
+    "thomson_projected_evdf": (
+        "Non-negative 1-D q-projected electron EVDF inversion. The finite-bin Doppler "
+        "operator is composed with the measured detector response and explicit background; "
+        "the inverse uses a constrained Tikhonov solve with GCV or a supplied regularization. "
+        "The normalized marginal yields exact piecewise-linear central moments through sixth "
+        "order. The covariance is propagated with the analytic normalization-aware moment "
+        "Jacobian; calibration covariance is propagated separately. A single view does not "
+        "identify perpendicular velocity, absolute density, the full 3-D pressure tensor or "
+        "the complete electron heat flux."
+    ),
     "thomson_kinetic_background_fit": (
         "Non-collective optical Thomson inference for an explicitly selected isotropic Maxwellian, "
         "finite-variance Kappa, or relativistic Maxwell-Juttner electron distribution. Maxwellian and "
@@ -1394,7 +1404,25 @@ def render_advanced_thomson_physics_page(st) -> None:
                 else:
                     result = run_advanced_physics(model, **config)
             safe = json_safe(result)
-            if model == "thomson_projected_evdf_poisson" and isinstance(result, Mapping):
+            if model == "thomson_projected_evdf" and isinstance(result, Mapping):
+                st.subheader("Optical Thomson EVDF — q-parallel physical moments")
+                st.latex(r"\mu_n=\int (v_q-u_q)^n f_q(v_q)\,dv_q,\qquad T_{eq,q}=\frac{m_e}{e}\,\mathrm{Var}(v_q)")
+                st.write({
+                    "mean_velocity_parallel_m_s": result.get("mean_velocity_parallel_m_s"),
+                    "directional_equivalent_temperature_eV": result.get("directional_equivalent_temperature_eV"),
+                    **result.get("extended_velocity_moments", {}),
+                    "moment_order": result.get("extended_velocity_moment_order"),
+                    "moment_covariance": result.get("extended_velocity_moment_covariance"),
+                    "moment_standard_uncertainty": result.get("extended_velocity_moment_standard_uncertainty"),
+                    "moment_covariance_including_geometry": result.get("extended_velocity_moment_covariance_including_scattering_geometry"),
+                    "support_validity": result.get("higher_order_moment_validity"),
+                })
+                st.caption(
+                    "These are moments of the measured one-dimensional scattering-vector marginal. "
+                    "The sixth-order tail moments are quantitative only when the velocity-support "
+                    "screen passes; geometry and regularization-choice sensitivities remain separately identified."
+                )
+            elif model == "thomson_projected_evdf_poisson" and isinstance(result, Mapping):
                 moments = result.get("projected_evdf_physical_moments", {})
                 st.subheader("Poisson EVDF — physical q-parallel moments")
                 st.latex(r"T_{eq,q}=\frac{m_e}{e}\,\mathrm{Var}_f(v_q),\qquad q_q^{(1D)}=\frac{m_e n_e}{2}\,\mu_{3,q}")

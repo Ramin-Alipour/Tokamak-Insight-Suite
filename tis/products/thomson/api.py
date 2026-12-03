@@ -230,6 +230,12 @@ def fit_kinetic_spectrum_with_background(*args: Any, **kwargs: Any) -> Any:
     return fit_noncollective_kinetic_thomson_with_background(*args, **kwargs)
 
 
+def reconstruct_projected_evdf(*args: Any, **kwargs: Any) -> Any:
+    """Reconstruct the measured optical-Thomson q-projected EVDF and its physical moments."""
+    from tis.physics.shared.thomson_evdf import reconstruct_thomson_evdf
+    return reconstruct_thomson_evdf(*args, **kwargs)
+
+
 def run_advanced_physics(model: str, *args: Any, **kwargs: Any) -> Any:
     """Execute an explicitly named advanced Thomson physics kernel via the product API.
 
@@ -239,6 +245,8 @@ def run_advanced_physics(model: str, *args: Any, **kwargs: Any) -> Any:
     """
     if model == "thomson_projected_evdf_poisson":
         return reconstruct_projected_evdf_poisson(*args, **kwargs)
+    if model == "thomson_projected_evdf":
+        return reconstruct_projected_evdf(*args, **kwargs)
     from .physics.cts_full_physics import run_advanced_thomson_physics
     return run_advanced_thomson_physics(model, *args, **kwargs)
 
@@ -290,6 +298,7 @@ __all__ = [
     "reconstruct_profiles",
     "analyze_spectral_distribution",
     "reconstruct_projected_evdf_poisson",
+    "reconstruct_projected_evdf",
     "reconstruct_thomson_evdf_poisson",
     "fit_gyrotropic",
     "fit_temperature_tensor",
