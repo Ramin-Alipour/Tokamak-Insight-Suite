@@ -123,6 +123,75 @@ def _moment_statistics(
     }
 
 
+
+def _higher_order_spectral_evdf_closure(
+    measured_moments, forward_moments, velocity_grid_m_s, evdf_density,
+):
+    """Compare measured and response-forward-modelled spectral central moments.
+
+    Spectral moments are evaluated with the same signed finite-volume measure
+    used by the wavelength-space diagnostics. EVDF moments use the normalized
+    projected marginal and its velocity-grid quadrature. Orders 2--6 are
+    compared only between measured and response-forward-modelled spectra;
+    intrinsic velocity moments are reported separately and are never compared
+    directly with response-broadened wavelength moments.
+    """
+    def spectral_central_moments(statistics):
+        axis = np.asarray(statistics["quadrature"], dtype=float)
+        corrected = np.asarray(statistics["corrected"], dtype=float)
+        wavelength = np.asarray(x_axis, dtype=float)
+        area = float(np.sum(corrected * axis))
+        if not np.isfinite(area) or area <= 0.0:
+            raise ValueError("spectral moment closure requires positive signed spectral area")
+        probability = corrected * axis / area
+        center = float(np.sum(probability * wavelength))
+        return {
+            order: float(np.sum(probability * (wavelength - center) ** order))
+            for order in range(2, 7)
+        }
+
+    # The measured and fitted spectra share the same wavelength axis. The
+    # axis is attached by the caller to avoid inferring it from a fit object.
+    x_axis = np.asarray(measured_moments["wavelength_nm"], dtype=float)
+    measured = spectral_central_moments(measured_moments)
+    forward = spectral_central_moments(forward_moments)
+    velocity = np.asarray(velocity_grid_m_s, dtype=float)
+    density = np.asarray(evdf_density, dtype=float)
+    if (velocity.ndim != 1 or density.shape != velocity.shape
+            or velocity.size < 3 or np.any(~np.isfinite(velocity))
+            or np.any(np.diff(velocity) <= 0.0)
+            or np.any(~np.isfinite(density)) or np.any(density < 0.0)):
+        raise ValueError("higher-order EVDF closure requires a finite non-negative density on a strictly increasing velocity grid")
+    from scipy.integrate import trapezoid
+    norm = float(trapezoid(density, velocity))
+    if not np.isfinite(norm) or norm <= 0.0:
+        raise ValueError("higher-order EVDF closure requires positive finite probability normalization")
+    pdf = density / norm
+    mean = float(trapezoid(velocity * pdf, velocity))
+    velocity_moments = {
+        order: float(trapezoid((velocity - mean) ** order * pdf, velocity))
+        for order in range(2, 7)
+    }
+    units = {
+        2: "nm^2", 3: "nm^3", 4: "nm^4", 5: "nm^5", 6: "nm^6",
+    }
+    return {
+        "status": "orders_2_through_6_compared_after_detector_response",
+        "moment_orders": [2, 3, 4, 5, 6],
+        "spectral_moment_units": units,
+        "measured_spectral_central_moments": measured,
+        "response_forward_modelled_spectral_central_moments": forward,
+        "spectral_central_moment_residuals_measured_minus_forward": {
+            order: measured[order] - forward[order] for order in range(2, 7)
+        },
+        "intrinsic_projected_evdf_central_velocity_moments_m_s": velocity_moments,
+        "intrinsic_evdf_mean_velocity_parallel_m_s": mean,
+        "spectral_moment_definition": "mu_n_lambda = integral((lambda-lambda_bar)^n S(lambda) d_lambda) / integral(S(lambda) d_lambda), using signed background-subtracted finite-volume bins",
+        "evdf_moment_definition": "mu_n,q = integral((v_q-u_q)^n f_q(v_q) dv_q), using the normalized projected q-parallel marginal",
+        "comparison_scope": "Measured-vs-forward spectral residuals include the measured detector response. Intrinsic EVDF velocity moments are a separate physical marginal and are not directly equated to wavelength moments.",
+        "uncertainty_scope": "Diagnostic residuals only; uncertainty is not assigned by this closure.",
+    }
+
 def analyze_thomson_spectral_distribution(
     wavelength_nm,
     signal,
@@ -1277,6 +1346,20 @@ def analyze_thomson_spectral_distribution(
                     "reported separately; they must not be compared directly with "
                     "response-broadened measured moments."
                 ),
+            }
+        if closure.get("comparison_performed", False):
+            measured_closure_moments = dict(moments)
+            measured_closure_moments["wavelength_nm"] = x.copy()
+            forward_closure_moments = dict(forward_moments)
+            forward_closure_moments["wavelength_nm"] = x.copy()
+            closure["higher_order_moment_closure"] = _higher_order_spectral_evdf_closure(
+                measured_closure_moments, forward_closure_moments,
+                velocity_grid, normalized_pdf,
+            )
+        else:
+            closure["higher_order_moment_closure"] = {
+                "status": "not_compared",
+                "reason": "The selected kinematic branch is outside the non-relativistic closure domain.",
             }
         inverse["spectral_moment_closure"] = closure
 

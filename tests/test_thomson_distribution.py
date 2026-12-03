@@ -1033,6 +1033,34 @@ def test_spectral_distribution_dispatches_compton_to_exact_relativistic_evdf(mon
     assert result["projected_evdf_inference"]["spectral_moment_closure"]["status"] == "relativistic_response_aware_moment_closure"
 
 
+
+def test_projected_evdf_spectral_closure_compares_central_moments_through_sixth_order():
+    wavelength = np.linspace(520.0, 544.0, 241)
+    signal = np.exp(-0.5 * ((wavelength - 532.0) / 1.0) ** 2) + 0.02
+    result = analyze_thomson_spectral_distribution(
+        wavelength, signal,
+        instrument_response_matrix=np.eye(wavelength.size),
+        background_signal=np.full_like(wavelength, 0.02),
+        laser_wavelength_nm=532.0,
+        scattering_angle_rad=np.pi / 2.0,
+        signal_uncertainty=np.full_like(wavelength, 1e-3),
+        projected_evdf_options={
+            "velocity_limit_m_s": 1.0e6,
+            "velocity_points": 81,
+            "regularization_strength": 1e-3,
+        },
+    )
+    closure = result["projected_evdf_inference"]["spectral_moment_closure"]
+    higher = closure["higher_order_moment_closure"]
+    assert higher["status"] == "orders_2_through_6_compared_after_detector_response"
+    assert higher["moment_orders"] == [2, 3, 4, 5, 6]
+    assert set(higher["measured_spectral_central_moments"]) == {2, 3, 4, 5, 6}
+    assert set(higher["response_forward_modelled_spectral_central_moments"]) == {2, 3, 4, 5, 6}
+    assert set(higher["spectral_central_moment_residuals_measured_minus_forward"]) == {2, 3, 4, 5, 6}
+    assert set(higher["intrinsic_projected_evdf_central_velocity_moments_m_s"]) == {2, 3, 4, 5, 6}
+    assert all(np.isfinite(value) for value in higher["spectral_central_moment_residuals_measured_minus_forward"].values())
+    assert "not directly equated" in higher["comparison_scope"]
+
 def test_projected_evdf_connection_requires_explicit_scattering_geometry():
     wavelength = np.linspace(520.0, 544.0, 121)
     signal = np.exp(-0.5 * ((wavelength - 532.0) / 2.0) ** 2) + 0.1
