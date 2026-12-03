@@ -1550,10 +1550,8 @@ def test_exact_compton_recoil_relation_broadcasts_and_rejects_invalid_inputs():
  
 def test_noncollective_maxwellian_structured_background_fit_recovers_physical_parameters():
     """Finite-bin Maxwellian model recovers Te/u after detector response and background profiling."""
-    from tis.physics.shared.thomson_kinetic_background import (
-        _maxwellian_bin_average_spectral_density,
-        fit_noncollective_kinetic_thomson_with_background,
-    )
+    from tis.physics.shared.thomson_kinetic_background import _maxwellian_bin_average_spectral_density
+    from tis.products.thomson.api import run_advanced_physics
 
     wavelength = np.linspace(531.2, 532.8, 121)
     laser = 532.0
@@ -1567,8 +1565,8 @@ def test_noncollective_maxwellian_structured_background_fit_recovers_physical_pa
     baseline = 0.012 + 0.0015 * (wavelength - laser)
     measured = 2.4 * intrinsic + baseline
     sigma = np.full(wavelength.size, max(float(np.max(measured)) * 2e-3, 1e-10))
-    result = fit_noncollective_kinetic_thomson_with_background(
-        wavelength, measured,
+    result = run_advanced_physics(
+        "thomson_kinetic_background_fit", wavelength, measured,
         physical_model="maxwellian",
         laser_wavelength_nm=laser,
         scattering_angle_rad=angle,
