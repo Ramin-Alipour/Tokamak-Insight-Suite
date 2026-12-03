@@ -67,9 +67,20 @@ def _kappa_bin_average_spectral_density(wavelength_nm, laser_wavelength_nm,
     sigma_nm = laser * q * np.sqrt(temperature / _E_REST_EV)
     degrees = 2.0 * index - 1.0
     scale_nm = sigma_nm * np.sqrt((degrees - 2.0) / degrees)
-    probability = (
-        stdtr(degrees, (edges[1:] - center) / scale_nm)
-        - stdtr(degrees, (edges[:-1] - center) / scale_nm)
+    lower = (edges[:-1] - center) / scale_nm
+    upper = (edges[1:] - center) / scale_nm
+    probability = np.empty_like(lower)
+    # In the positive tail, subtract survival probabilities rather than two
+    # CDF values rounded to one. This preserves finite-bin probability for
+    # red/blue wings far from line centre (especially low-kappa heavy tails).
+    positive_tail = lower > 0.0
+    probability[positive_tail] = (
+        stdtr(degrees, -lower[positive_tail])
+        - stdtr(degrees, -upper[positive_tail])
+    )
+    probability[~positive_tail] = (
+        stdtr(degrees, upper[~positive_tail])
+        - stdtr(degrees, lower[~positive_tail])
     )
     if np.any(probability < -1e-12) or np.any(~np.isfinite(probability)):
         raise ValueError("Kappa finite-bin integration produced invalid probability")

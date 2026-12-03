@@ -24,7 +24,7 @@ def test_collective_whitener_pointwise_uncertainty_is_diagonal_gls():
     signal = np.array([1.0, 2.0, 3.0])
     sigma = np.array([2.0, 3.0, 4.0])
     whiten, mode = _collective_spectral_whitener(signal, uncertainty=sigma)
-    residual = np.array([2.0, 3.0, 8.0])
+    residual = np.array([2.0, 3.0, 4.0])
     assert mode == "pointwise_uncertainty"
     assert whiten(residual) == pytest.approx(np.ones(3))
 

@@ -1598,3 +1598,43 @@ def test_noncollective_maxwellian_finite_bin_probability_conserves_captured_area
     edges[-1] = wavelength[-1] + 0.5 * (wavelength[-1] - wavelength[-2])
     captured = float(np.sum(density * np.diff(edges)))
     assert 0.999 < captured <= 1.0
+
+
+def test_kappa_finite_bin_positive_tail_avoids_cdf_cancellation():
+    """Student-t survival differences remain resolved in the far red wing."""
+    from tis.physics.shared.thomson_kinetic_background import (
+        _kappa_bin_average_spectral_density,
+        _wavelength_edges,
+    )
+
+    wavelength = np.linspace(538.0, 540.0, 13)
+    spectrum = _kappa_bin_average_spectral_density(
+        wavelength, 532.0, np.pi / 2.0, 300.0, 0.0, 2.0
+    )
+    widths = np.diff(_wavelength_edges(wavelength))
+    assert np.all(np.isfinite(spectrum))
+    assert np.all(spectrum > 0.0)
+    # The positive-tail result must retain measurable probability instead of
+    # collapsing to zero through subtraction of two CDF values rounded to 1.
+    assert float(np.sum(spectrum * widths)) > 0.0
+
+
+def test_kappa_projected_spectrum_converges_to_maxwellian_at_large_kappa():
+    from tis.physics.shared.thomson_kinetic_background import (
+        _kappa_bin_average_spectral_density,
+        _maxwellian_bin_average_spectral_density,
+    )
+
+    wavelength = np.linspace(529.0, 535.0, 301)
+    common = (wavelength, 532.0, np.pi / 2.0, 300.0, 2.0e4)
+    maxwellian = _maxwellian_bin_average_spectral_density(*common)
+    kappa = _kappa_bin_average_spectral_density(*common, 1.0e5)
+    widths = np.diff(
+        np.r_[wavelength[0] - 0.5*(wavelength[1]-wavelength[0]),
+              0.5*(wavelength[:-1]+wavelength[1:]),
+              wavelength[-1] + 0.5*(wavelength[-1]-wavelength[-2])]
+    )
+    np.testing.assert_allclose(
+        np.sum(kappa * widths), np.sum(maxwellian * widths), rtol=2e-4
+    )
+    np.testing.assert_allclose(kappa, maxwellian, rtol=3e-3, atol=1e-12)
