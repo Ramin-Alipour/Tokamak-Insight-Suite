@@ -1390,6 +1390,15 @@ def render_advanced_thomson_physics_page(st) -> None:
                 result["dashboard_execution_path"] = (
                     "tis.products.thomson.api.infer_path_averaged_density -> analysis_id_87"
                 )
+            elif model == "thomson_projected_evdf":
+                # Projected EVDF inference is routed through the specialist product API.
+                from tis.products.thomson.api import reconstruct_projected_evdf
+                result = dict(reconstruct_projected_evdf(**config))
+                result["dashboard_execution_path"] = (
+                    "tis.ui.advanced_thomson_physics_page -> "
+                    "tis.products.thomson.api.reconstruct_projected_evdf -> "
+                    "tis.physics.shared.thomson_evdf.reconstruct_thomson_evdf"
+                )
             else:
                 if model == "cts_multi_ion_flow_inference":
                     # Keep the dashboard on the specialist product API boundary.

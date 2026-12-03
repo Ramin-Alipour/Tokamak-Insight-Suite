@@ -241,6 +241,41 @@ def _piecewise_linear_evdf_moments(velocity, distribution):
         fourth_gradient / variance**2
         - 2.0 * fourth * variance_gradient / variance**3
     )
+    extended_candidate_moment_stack = np.asarray(
+        regularization_candidate_extended_physical_moments, dtype=float
+    )
+    extended_regularization_moment_covariance = None
+    extended_regularization_moment_standard_spread = None
+    if (extended_candidate_moment_stack.ndim == 2
+            and extended_candidate_moment_stack.shape[0] > 1
+            and extended_candidate_moment_stack.shape[1] == 13
+            and np.all(np.isfinite(extended_candidate_moment_stack))):
+        extended_regularization_moment_covariance = np.cov(
+            extended_candidate_moment_stack, rowvar=False, ddof=1
+        )
+        extended_regularization_moment_covariance = 0.5 * (
+            extended_regularization_moment_covariance
+            + extended_regularization_moment_covariance.T
+        )
+        extended_regularization_moment_standard_spread = np.sqrt(
+            np.maximum(np.diag(extended_regularization_moment_covariance), 0.0)
+        )
+    regularization_selection_uncertainty[
+        "extended_physical_moment_order"
+    ] = list(_piecewise_linear_evdf_moments_through_sixth(
+        velocity, distribution
+    )["moment_order"])
+    regularization_selection_uncertainty[
+        "extended_physical_moment_candidate_values"
+    ] = (extended_candidate_moment_stack if extended_candidate_moment_stack.ndim == 2
+         and extended_candidate_moment_stack.shape[1] == 13 else None)
+    regularization_selection_uncertainty[
+        "extended_physical_moment_covariance_from_regularization_choice"
+    ] = extended_regularization_moment_covariance
+    regularization_selection_uncertainty[
+        "extended_physical_moment_standard_spread_from_regularization_choice"
+    ] = extended_regularization_moment_standard_spread
+
     electron_mass = 9.1093837139e-31
     elementary_charge = 1.602176634e-19
     moment_jacobian = np.vstack((
@@ -884,6 +919,7 @@ def reconstruct_thomson_evdf(
     regularization_sensitivity_candidates = []
     regularization_candidate_distributions = []
     regularization_candidate_physical_moments = []
+    regularization_candidate_extended_physical_moments = []
     for candidate, candidate_score, candidate_fit in zip(
         regularization_candidates, gcv_scores, candidate_fits
     ):
@@ -911,6 +947,24 @@ def reconstruct_thomson_evdf(
         candidate_central_fourth = candidate_moments["fourth"]
         candidate_skewness = candidate_moments["skewness"]
         candidate_excess_kurtosis = candidate_moments["excess_kurtosis"]
+        candidate_extended_moments = _piecewise_linear_evdf_moments_through_sixth(
+            velocity, candidate_distribution
+        )
+        regularization_candidate_extended_physical_moments.append([
+            float(candidate_extended_moments["mean"]),
+            float(candidate_extended_moments["variance"]),
+            float(candidate_extended_moments["sigma"]),
+            float(9.1093837139e-31 * candidate_extended_moments["variance"] / 1.602176634e-19),
+            float(candidate_extended_moments["third"]),
+            float(candidate_extended_moments["fourth"]),
+            float(candidate_extended_moments["fifth"]),
+            float(candidate_extended_moments["sixth"]),
+            float(candidate_extended_moments["skewness"]),
+            float(candidate_extended_moments["excess_kurtosis"]),
+            float(candidate_extended_moments["standardized_fifth"]),
+            float(candidate_extended_moments["standardized_sixth"]),
+            float(candidate_extended_moments["standardized_sixth_cumulant"]),
+        ])
         regularization_candidate_distributions.append(candidate_distribution.copy())
         candidate_temperature_eV = (
             9.1093837139e-31 * candidate_variance / 1.602176634e-19
@@ -1815,6 +1869,8 @@ def reconstruct_thomson_evdf(
         "extended_velocity_moment_standard_uncertainty": extended_moment_standard_uncertainty,
         "extended_velocity_moment_covariance_including_scattering_geometry": extended_moment_covariance_including_geometry,
         "extended_scattering_geometry_velocity_moment_covariance": extended_geometry_moment_covariance,
+        "extended_velocity_moment_regularization_choice_covariance": extended_regularization_moment_covariance,
+        "extended_velocity_moment_regularization_choice_standard_spread": extended_regularization_moment_standard_spread,
         "extended_velocity_moment_covariance_interpretation": (
             "Delta-method covariance of exact interval-wise piecewise-linear central moments through sixth order and standardized fifth/sixth moments; conditional on the selected EVDF active set, grid, response, background and regularization. Geometry covariance is reported separately and added only under the supplied independent calibration covariance."
         ),

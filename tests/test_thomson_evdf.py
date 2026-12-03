@@ -1178,5 +1178,7 @@ def test_product_api_exposes_extended_projected_evdf_moments():
         signal_uncertainty=np.full(signal.size, 0.5),
     )
     assert result["extended_velocity_moment_covariance"].shape == (13, 13)
+    assert result["extended_velocity_moment_regularization_choice_covariance"] is None
+
     assert result["extended_velocity_moments"]["central_sixth_velocity_moment_m6_s6"] > 0.0
     assert "standardized_sixth_cumulant" in result["extended_velocity_moment_order"]
