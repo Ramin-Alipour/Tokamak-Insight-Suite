@@ -80,9 +80,11 @@ def _projected_evdf_thermodynamic_closure(evdf, electron_density_m3=None):
     flux_quantitative_allowed = (
         higher_order_validity.get("quantitative_reporting_allowed") is True
     )
+    directional_random_energy_per_density = 0.5 * me * variance
     result = {
         "status": "derived_from_projected_one_dimensional_evdf",
         "directional_pressure_per_density_J": float(me * variance),
+        "directional_random_kinetic_energy_per_density_J": float(directional_random_energy_per_density),
         "projected_kinetic_energy_flux_per_density_W_m": float(0.5 * me * mu3),
         "projected_flux_quantitative_reporting_allowed": flux_quantitative_allowed,
         "projected_flux_support_status": higher_order_validity.get(
@@ -90,6 +92,8 @@ def _projected_evdf_thermodynamic_closure(evdf, electron_density_m3=None):
         ),
         "equations": {
             "directional_pressure": "P_qq = m_e n_e Var(v_q)",
+            "directional_random_kinetic_energy": "W_q = (m_e n_e/2) Var(v_q) = P_qq/2",
+            "energy_per_electron": "W_q/n_e = (m_e/2) Var(v_q) = (e/2) T_eq,q",
             "projected_marginal_energy_flux": "F_q^(1D) = (m_e n_e/2) mu_3,q",
             "third_central_moment": "mu_3,q = integral[(v_q-u_q)^3 f_q(v_q) dv_q]",
         },
@@ -113,6 +117,9 @@ def _projected_evdf_thermodynamic_closure(evdf, electron_density_m3=None):
         density = float(electron_density_m3)
         result["electron_density_m3"] = density
         result["directional_pressure_Pa"] = float(me * density * variance)
+        result["directional_random_kinetic_energy_density_J_m3"] = float(
+            density * directional_random_energy_per_density
+        )
         result["projected_kinetic_energy_flux_W_m2"] = (
             float(0.5 * me * density * mu3)
             if flux_quantitative_allowed else None
@@ -120,6 +127,7 @@ def _projected_evdf_thermodynamic_closure(evdf, electron_density_m3=None):
     else:
         result["electron_density_m3"] = None
         result["directional_pressure_Pa"] = None
+        result["directional_random_kinetic_energy_density_J_m3"] = None
         result["projected_kinetic_energy_flux_W_m2"] = None
 
     covariance = evdf.get("velocity_moment_covariance")
@@ -143,12 +151,18 @@ def _projected_evdf_thermodynamic_closure(evdf, electron_density_m3=None):
                 result["directional_pressure_per_density_standard_uncertainty_J"] = float(
                     me * np.sqrt(max(block[0, 0], 0.0))
                 )
+                result["directional_random_energy_per_density_standard_uncertainty_J"] = float(
+                    0.5 * me * np.sqrt(max(block[0, 0], 0.0))
+                )
                 result["projected_kinetic_energy_flux_per_density_standard_uncertainty_W_m"] = float(
                     0.5 * me * np.sqrt(max(block[1, 1], 0.0))
                 )
                 if electron_density_m3 is not None:
                     result["directional_pressure_fixed_density_standard_uncertainty_Pa"] = float(
                         me * density * np.sqrt(max(block[0, 0], 0.0))
+                    )
+                    result["directional_random_energy_density_fixed_density_standard_uncertainty_J_m3"] = float(
+                        0.5 * me * density * np.sqrt(max(block[0, 0], 0.0))
                     )
                     result["projected_flux_fixed_density_standard_uncertainty_W_m2"] = (
                         float(0.5 * me * density * np.sqrt(max(block[1, 1], 0.0)))

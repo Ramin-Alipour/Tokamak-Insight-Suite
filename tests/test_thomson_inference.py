@@ -2347,6 +2347,15 @@ def test_analysis1_projected_moment_closure_reports_only_identifiable_1d_pressur
     assert shape_only["directional_pressure_per_density_J"] == pytest.approx(
         me * sigma**2
     )
+    assert shape_only["directional_random_kinetic_energy_per_density_J"] == pytest.approx(
+        0.5 * me * sigma**2
+    )
+    assert shape_only["directional_pressure_per_density_J"] == pytest.approx(
+        2.0 * shape_only["directional_random_kinetic_energy_per_density_J"]
+    )
+    assert shape_only["directional_random_energy_per_density_standard_uncertainty_J"] == pytest.approx(
+        0.5 * me * np.sqrt(covariance[1, 1])
+    )
     assert shape_only["projected_kinetic_energy_flux_per_density_W_m"] == pytest.approx(
         0.5 * me * mu3
     )
@@ -2356,6 +2365,15 @@ def test_analysis1_projected_moment_closure_reports_only_identifiable_1d_pressur
     )
     assert absolute["directional_pressure_Pa"] == pytest.approx(
         me * density * sigma**2
+    )
+    assert absolute["directional_random_kinetic_energy_density_J_m3"] == pytest.approx(
+        0.5 * me * density * sigma**2
+    )
+    assert absolute["directional_pressure_Pa"] == pytest.approx(
+        2.0 * absolute["directional_random_kinetic_energy_density_J_m3"]
+    )
+    assert absolute["directional_random_energy_density_fixed_density_standard_uncertainty_J_m3"] == pytest.approx(
+        0.5 * me * density * np.sqrt(covariance[1, 1])
     )
     assert absolute["projected_kinetic_energy_flux_W_m2"] == pytest.approx(
         0.5 * me * density * mu3
