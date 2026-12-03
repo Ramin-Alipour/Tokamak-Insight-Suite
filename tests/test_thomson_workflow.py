@@ -88,6 +88,27 @@ def test_joint_spatial_dispatch_forwards_relativistic_model_and_compton_selectio
 
 
 
+def test_joint_spatial_dispatch_accepts_and_forwards_data_conditioning_gate(monkeypatch):
+    captured = {}
+
+    def fake_joint(*args, **kwargs):
+        captured["kwargs"] = kwargs
+        return {"analysis_status": "joint-dispatch-tested"}
+
+    import tokamak_analysis.thomson_joint_spatial_spectral as joint
+    monkeypatch.setattr(joint, "reconstruct_joint_thomson_spatial_spectra", fake_joint)
+    result = workflow.reconstruct_thomson_profile_from_spectra(
+        np.linspace(520.0, 544.0, 9), np.ones((3, 9)),
+        np.array([0.1, 0.2, 0.3]),
+        joint_spatial_spectral=True, spatial_mixing_matrix=np.eye(3),
+        laser_wavelength_nm=532.0, scattering_angle_rad=np.pi / 2.0,
+        instrument_response=np.eye(9), model="non_collective_maxwellian",
+        maximum_data_condition_number=2.5e6,
+    )
+    assert result["analysis_status"] == "joint-dispatch-tested"
+    assert captured["kwargs"]["maximum_data_condition_number"] == pytest.approx(2.5e6)
+
+
 def test_joint_spatial_dispatch_forwards_gaussian_psf_calibration_uncertainty(monkeypatch):
     captured = {}
 

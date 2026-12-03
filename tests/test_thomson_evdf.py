@@ -1130,6 +1130,50 @@ def test_evdf_extended_central_moments_through_sixth_match_gaussian_closure():
     assert moments["moment_jacobian"].shape == (13, velocity.size)
 
 
+def test_evdf_sixth_cumulant_matches_independent_two_maxwellian_mixture_closure():
+    from math import comb
+    from tokamak_analysis.thomson_evdf import _piecewise_linear_evdf_moments_through_sixth
+
+    components = ((0.35, -1.0, 0.7), (0.65, 2.0, 1.3))
+    velocity = np.linspace(-10.0, 11.0, 12001)
+    density = sum(
+        weight * np.exp(-0.5 * ((velocity - mean) / sigma) ** 2)
+        / (np.sqrt(2.0 * np.pi) * sigma)
+        for weight, mean, sigma in components
+    )
+    result = _piecewise_linear_evdf_moments_through_sixth(velocity, density)
+
+    raw = np.zeros(7)
+    for order in range(7):
+        for weight, mean, sigma in components:
+            component_raw = sum(
+                comb(order, power) * mean ** (order - power)
+                * (0.0 if power == 1 else (
+                    1.0 if power == 0 else
+                    np.prod(np.arange(1, power, 2)) * sigma ** power
+                ))
+                for power in range(order + 1) if power % 2 == 0
+            )
+            raw[order] += weight * component_raw
+    mean = raw[1]
+    central = np.array([
+        sum(comb(order, k) * (-mean) ** (order-k) * raw[k]
+            for k in range(order+1))
+        for order in range(7)
+    ])
+    variance = central[2]
+    expected_kappa6 = (
+        central[6] - 15.0 * central[4] * variance
+        - 10.0 * central[3] ** 2 + 30.0 * variance ** 3
+    ) / variance ** 3
+
+    assert result["mean"] == pytest.approx(mean, rel=2e-6, abs=2e-6)
+    assert result["variance"] == pytest.approx(variance, rel=2e-6)
+    assert result["standardized_sixth_cumulant"] == pytest.approx(
+        expected_kappa6, rel=2e-5, abs=2e-5
+    )
+
+
 def test_evdf_extended_moment_jacobian_matches_finite_difference():
     from tokamak_analysis.thomson_evdf import (
         _normalize_evdf_coefficients,

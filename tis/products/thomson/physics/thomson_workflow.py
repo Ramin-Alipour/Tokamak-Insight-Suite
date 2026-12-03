@@ -608,6 +608,7 @@ def reconstruct_thomson_profile_from_spectra(
                          "signal_uncertainty", "joint_spectral_covariance",
                          "model_discrepancy_covariance", "systematic_covariance",
                          "regularization_sensitivity_strengths",
+                         "maximum_data_condition_number",
                          "kappa_index", "fit_kappa_index", "incident_polarization",
                          "radial_order", "angular_order", "maximum_recoil_correction_fraction",
                          "include_compton_recoil"}

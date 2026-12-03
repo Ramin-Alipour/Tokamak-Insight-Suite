@@ -1857,6 +1857,9 @@ def reconstruct_thomson_evdf(
         "velocity_moment_covariance_including_geometry": moment_covariance_including_geometry,
         "velocity_moment_standard_uncertainty_including_geometry": ({name: float(np.sqrt(max(float(moment_covariance_including_geometry[i, i]), 0.0))) for i, name in enumerate(moment_covariance_order)} if moment_covariance_including_geometry is not None else None),
         "extended_velocity_moment_order": extended_moment_order,
+        "extended_velocity_moment_quadrature": (
+            "exact_intervalwise_four_point_Gauss_Legendre_for_piecewise_linear_EVDF_through_sixth_order"
+        ),
         "extended_velocity_moments": {
             "central_fifth_velocity_moment_m5_s5": float(selected_moments_through_sixth["fifth"]),
             "central_sixth_velocity_moment_m6_s6": float(selected_moments_through_sixth["sixth"]),
