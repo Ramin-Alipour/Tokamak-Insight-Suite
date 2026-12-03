@@ -777,7 +777,7 @@ def fit_general_temperature_tensor_thomson_spectra(
         if not np.isfinite(variance) or variance <= 0.0:
             moment_valid = False
             break
-        sigma_velocity = (centroid * 0.0 + np.sqrt(variance)) * 299792458.0 / (laser * q_factor)
+        sigma_velocity = np.sqrt(variance) * 299792458.0 / (laser * q_factor)
         projected_temperature.append(_M_E * sigma_velocity**2 / _E)
         projected_flow.append(299792458.0 / q_factor * (1.0 - centroid / laser))
     if moment_valid:

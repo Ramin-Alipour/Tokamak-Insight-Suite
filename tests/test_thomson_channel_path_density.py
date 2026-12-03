@@ -1,5 +1,6 @@
 import numpy as np
 import pytest
+from scipy.integrate import trapezoid
 
 from tis.products.thomson.physics.thomson_scattering import (
     infer_thomson_channel_path_averaged_densities,
@@ -20,20 +21,20 @@ def test_channel_path_density_recovers_distinct_kernel_weighted_densities():
     path, incident, cross_section, solid_angle, efficiency = _channel_case()
     truth = np.array([2.1e19, 4.3e19])
     kernels = incident * cross_section * solid_angle * efficiency
-    measured = truth * np.trapezoid(kernels, path, axis=1)
+    measured = truth * trapezoid(kernels, path, axis=1)
     result = infer_thomson_path_averaged_density(measured, path, incident, cross_section, solid_angle, efficiency)
     np.testing.assert_allclose(result["electron_density_path_averaged_m3"], truth, rtol=2e-14)
     assert result["channel_count"] == 2
     assert result["density_interpretation"].startswith("one_measurement_kernel_weighted_path_average_per_channel")
     assert result["electron_density_covariance_m6"] is None
-    np.testing.assert_allclose(np.trapezoid(result["normalized_path_weight"], path, axis=1), 1.0, rtol=2e-14)
+    np.testing.assert_allclose(trapezoid(result["normalized_path_weight"], path, axis=1), 1.0, rtol=2e-14)
 
 
 def test_channel_path_density_propagates_full_cross_channel_covariance():
     path, incident, cross_section, solid_angle, efficiency = _channel_case()
     truth = np.array([2.1e19, 4.3e19])
     kernels = incident * cross_section * solid_angle * efficiency
-    measured = truth * np.trapezoid(kernels, path, axis=1)
+    measured = truth * trapezoid(kernels, path, axis=1)
     n_channel, n_path = incident.shape
     n_input = n_channel + 4 * n_channel * n_path
     covariance = np.zeros((n_input, n_input))
@@ -69,7 +70,7 @@ def test_channel_path_density_accepts_channel_specific_path_coordinates():
     paths = np.vstack((path, path + 0.1))
     truth = np.array([2.1e19, 4.3e19])
     kernels = incident * cross_section * solid_angle * efficiency
-    measured = np.array([truth[i] * np.trapezoid(kernels[i], paths[i]) for i in range(2)])
+    measured = np.array([truth[i] * trapezoid(kernels[i], paths[i]) for i in range(2)])
     result = infer_thomson_channel_path_averaged_densities(
         measured, paths, incident, cross_section, solid_angle, efficiency,
     )
@@ -81,7 +82,7 @@ def test_channel_path_density_is_reachable_through_product_api_entry_87():
     path, incident, cross_section, solid_angle, efficiency = _channel_case()
     truth = np.array([1.8e19, 3.2e19])
     kernels = incident * cross_section * solid_angle * efficiency
-    measured = truth * np.trapezoid(kernels, path, axis=1)
+    measured = truth * trapezoid(kernels, path, axis=1)
     result = infer_path_averaged_density(
         measured, path, incident, cross_section, solid_angle, efficiency,
     )
