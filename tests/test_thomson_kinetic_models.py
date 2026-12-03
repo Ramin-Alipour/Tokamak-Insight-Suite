@@ -1546,3 +1546,57 @@ def test_exact_compton_recoil_relation_broadcasts_and_rejects_invalid_inputs():
         compton_recoil_wavelength_ratio(0.0, np.pi / 2.0)
     with pytest.raises(ValueError, match="\[0, pi\]"):
         compton_recoil_wavelength_ratio(1.0e3, 1.5 * np.pi)
+
+ 
+def test_noncollective_maxwellian_structured_background_fit_recovers_physical_parameters():
+    """Finite-bin Maxwellian model recovers Te/u after detector response and background profiling."""
+    from tis.physics.shared.thomson_kinetic_background import (
+        _maxwellian_bin_average_spectral_density,
+        fit_noncollective_kinetic_thomson_with_background,
+    )
+
+    wavelength = np.linspace(531.2, 532.8, 121)
+    laser = 532.0
+    angle = np.deg2rad(90.0)
+    temperature = 85.0
+    flow = 18_000.0
+    intrinsic = _maxwellian_bin_average_spectral_density(
+        wavelength, laser, angle, temperature, flow
+    )
+    response = np.eye(wavelength.size)
+    baseline = 0.012 + 0.0015 * (wavelength - laser)
+    measured = 2.4 * intrinsic + baseline
+    sigma = np.full(wavelength.size, max(float(np.max(measured)) * 2e-3, 1e-10))
+    result = fit_noncollective_kinetic_thomson_with_background(
+        wavelength, measured,
+        physical_model="maxwellian",
+        laser_wavelength_nm=laser,
+        scattering_angle_rad=angle,
+        instrument_response=response,
+        measurement_uncertainty=sigma,
+        background_model="linear",
+        physical_initial=[temperature * 1.12, flow * 0.8],
+    )
+    assert result["reportable_as_primary_inference"] is True
+    assert result["physical_model"] == "maxwellian"
+    assert result["model_validity_status"] == "within_declared_nonrelativistic_Maxwellian_domain"
+    assert result["electron_temperature_eV"] == pytest.approx(temperature, rel=2e-3)
+    assert result["electron_velocity_projection_m_s"] == pytest.approx(flow, abs=20.0)
+    assert result["jacobian_rank"] == result["jacobian_parameter_count"]
+    assert result["fitted_thomson_spectrum"].shape == measured.shape
+    assert result["absolute_density_inferred"] is False
+
+
+def test_noncollective_maxwellian_finite_bin_probability_conserves_captured_area():
+    from tis.physics.shared.thomson_kinetic_background import _maxwellian_bin_average_spectral_density
+
+    wavelength = np.linspace(525.0, 539.0, 801)
+    density = _maxwellian_bin_average_spectral_density(
+        wavelength, 532.0, np.deg2rad(90.0), 120.0, 0.0
+    )
+    edges = np.empty(wavelength.size + 1)
+    edges[1:-1] = 0.5 * (wavelength[:-1] + wavelength[1:])
+    edges[0] = wavelength[0] - 0.5 * (wavelength[1] - wavelength[0])
+    edges[-1] = wavelength[-1] + 0.5 * (wavelength[-1] - wavelength[-2])
+    captured = float(np.sum(density * np.diff(edges)))
+    assert 0.999 < captured <= 1.0

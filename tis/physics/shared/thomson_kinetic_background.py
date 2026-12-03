@@ -76,6 +76,42 @@ def _kappa_bin_average_spectral_density(wavelength_nm, laser_wavelength_nm,
     return np.maximum(probability, 0.0) / np.diff(edges)
 
 
+def _maxwellian_bin_average_spectral_density(
+    wavelength_nm, laser_wavelength_nm, scattering_angle_rad,
+    temperature_eV, flow_projection_m_s,
+):
+    """Finite-volume non-relativistic Maxwellian Thomson spectrum.
+
+    sigma_v^2=e*T_e/m_e, lambda_c=lambda_0*(1-q*u_q/c), and
+    sigma_lambda=lambda_0*q*sqrt(T_e/(m_e*c^2/e)). Integrating the normal
+    CDF between measured bin edges preserves captured probability on
+    nonuniform grids; the detector response acts afterwards.
+    """
+    from scipy.special import ndtr
+    x = np.asarray(wavelength_nm, dtype=float)
+    laser, angle = float(laser_wavelength_nm), float(scattering_angle_rad)
+    temperature, flow = float(temperature_eV), float(flow_projection_m_s)
+    if (x.ndim != 1 or x.size < 7 or np.any(~np.isfinite(x))
+            or np.any(np.diff(x) <= 0.0) or not np.isfinite(laser) or laser <= 0.0
+            or not np.isfinite(angle) or not 0.0 < angle < np.pi
+            or not np.isfinite(temperature) or temperature <= 0.0
+            or not np.isfinite(flow) or abs(flow) >= _C):
+        raise ValueError("invalid wavelength or non-relativistic Maxwellian parameters")
+    edges = _wavelength_edges(x)
+    q = 2.0 * np.sin(angle / 2.0)
+    center = laser * (1.0 - q * flow / _C)
+    sigma = laser * q * np.sqrt(temperature / _E_REST_EV)
+    lower = (edges[:-1] - center) / sigma
+    upper = (edges[1:] - center) / sigma
+    probability = np.empty_like(lower)
+    positive_tail = lower > 0.0
+    probability[positive_tail] = ndtr(-lower[positive_tail]) - ndtr(-upper[positive_tail])
+    probability[~positive_tail] = ndtr(upper[~positive_tail]) - ndtr(lower[~positive_tail])
+    if np.any(~np.isfinite(probability)) or np.any(probability < -1e-12):
+        raise ValueError("Maxwellian finite-bin integration produced invalid probability")
+    return np.maximum(probability, 0.0) / np.diff(edges)
+
+
 def _apply_response(response, spectrum, axis):
     x = np.asarray(axis, dtype=float)
     y = np.asarray(spectrum, dtype=float)
@@ -192,8 +228,8 @@ def fit_noncollective_kinetic_thomson_with_background(
     geometry_scale = max(float(np.max(np.abs(geometry_eigenvalues))), np.finfo(float).tiny)
     if geometry_eigenvalues[0] < -1e-12 * geometry_scale:
         raise ValueError("laser/angle geometry covariance must be positive semidefinite")
-    if physical_model not in {"kappa", "relativistic_maxwell_juttner"}:
-        raise ValueError("physical_model must be 'kappa' or 'relativistic_maxwell_juttner'")
+    if physical_model not in {"maxwellian", "kappa", "relativistic_maxwell_juttner"}:
+        raise ValueError("physical_model must be 'maxwellian', 'kappa' or 'relativistic_maxwell_juttner'")
     if not isinstance(include_compton_recoil, (bool, np.bool_)):
         raise ValueError("include_compton_recoil must be boolean")
     initial_source = "user_supplied"
@@ -274,8 +310,8 @@ def fit_noncollective_kinetic_thomson_with_background(
         if lower.shape != p0.shape or upper.shape != p0.shape or np.any(~np.isfinite(lower)) or np.any(~np.isfinite(upper)):
             raise ValueError("physical_bounds must be two finite vectors matching physical_initial")
     validity_limits = None
-    if physical_model == "kappa":
-        # Non-relativistic projected Kappa marginal and first-order Doppler map.
+    if physical_model in {"maxwellian", "kappa"}:
+        # Non-relativistic Maxwellian/Kappa projected marginal and first-order Doppler map.
         theta_limit, beta_limit = 1.0e-2, 1.0e-1
         te_limit, flow_limit = theta_limit * _E_REST_EV, beta_limit * _C
         lower[0], upper[0] = max(float(lower[0]), np.finfo(float).tiny), min(float(upper[0]), te_limit)
@@ -358,6 +394,10 @@ def fit_noncollective_kinetic_thomson_with_background(
         te, flow = float(parameters[0]), float(parameters[1])
         laser_value = laser if laser_value is None else float(laser_value)
         angle_value = angle if angle_value is None else float(angle_value)
+        if physical_model == "maxwellian":
+            return _maxwellian_bin_average_spectral_density(
+                x, laser_value, angle_value, te, flow
+            )
         if physical_model == "kappa":
             return _kappa_bin_average_spectral_density(
                 x, laser_value, angle_value, te, flow, float(parameters[2])
@@ -623,9 +663,9 @@ def fit_noncollective_kinetic_thomson_with_background(
         "uncertainty_semantics": "Joint local covariance for physical parameters, spectral amplitude and detector-background coefficients; physical/background cross-covariance is returned. Conditional on the selected background basis and fixed instrument response; supplied measurement, model-discrepancy and systematic covariance components are combined with a separate finite-difference refit propagation of laser/angle calibration covariance. This is a local covariance, not a posterior distribution.",
         "absolute_density_inferred": False,
         "recoil_included": bool(include_compton_recoil) if physical_model == "relativistic_maxwell_juttner" else False,
-        "cross_section_model": ("polarized_single_scattering_Klein_Nishina" if include_compton_recoil else "polarized_elastic_Thomson") if physical_model == "relativistic_maxwell_juttner" else "not_applicable_nonrelativistic_kappa_projection",
+        "cross_section_model": ("polarized_single_scattering_Klein_Nishina" if include_compton_recoil else "polarized_elastic_Thomson") if physical_model == "relativistic_maxwell_juttner" else ("nonrelativistic_Maxwellian_Gaussian_projection" if physical_model == "maxwellian" else "not_applicable_nonrelativistic_kappa_projection"),
         "model_validity_limits": validity_limits,
-        "model_validity_status": "within_declared_nonrelativistic_Kappa_domain" if physical_model == "kappa" else "relativistic_model_selected",
+        "model_validity_status": ("within_declared_nonrelativistic_Maxwellian_domain" if physical_model == "maxwellian" else "within_declared_nonrelativistic_Kappa_domain") if physical_model in {"maxwellian", "kappa"} else "relativistic_model_selected",
         "laser_source_profile_used": source_nodes is not None,
         "laser_source_profile_convolution": (
             "piecewise_linear_spectral_power_to_photon_flux_times_scattered_photon_energy_with_wavelength_resolved_recoil_and_Klein_Nishina_cross_section"

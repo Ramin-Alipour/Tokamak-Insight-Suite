@@ -65,7 +65,7 @@ def _example_kappa_bin_density(wavelength_nm, laser_nm, q_factor, flow_m_s,
 MODEL_LABELS = {
     "thomson_temperature_from_spectral_width": "Optical Thomson — conditional Maxwellian temperature from intrinsic thermal width with joint covariance",
     "thomson_poisson_count_fit": "Optical Thomson — finite-bin Maxwellian inference from photon counts with Poisson likelihood and joint geometry covariance",
-    "thomson_kinetic_background_fit": "Optical Thomson — finite-bin Kappa / relativistic Maxwell-Juttner inference with structured background and joint covariance",
+    "thomson_kinetic_background_fit": "Optical Thomson — finite-bin Maxwellian / Kappa / relativistic Maxwell-Jüttner inference with structured background and joint covariance",
     "thomson_n_population_relativistic_fit": "Optical Thomson — joint inference of 2–8 relativistic Maxwell-Juttner populations, number fractions and shared or component flows",
     "thomson_multiview_3d_evdf": "Optical Thomson — rank-gated 3-D EVDF inversion from caller-supplied kernels",
     "thomson_multiview_3d_evdf_regularization_sensitivity": "Optical Thomson — 3-D EVDF regularization ensemble with propagated distribution and velocity-moment spread",
@@ -132,6 +132,17 @@ MODEL_LABELS["landau_fdt_full_em_response"] = "Full-EM CTS — conserving Landau
 MODEL_LABELS["landau_fdt_full_em_field_fluctuations"] = "Full-EM CTS — Maxwell propagation of Landau–FDT electric and magnetic fluctuations"
 
 MODEL_PHYSICS_NOTES = {
+    "thomson_kinetic_background_fit": (
+        "Non-collective optical Thomson inference for an explicitly selected isotropic Maxwellian, "
+        "finite-variance Kappa, or relativistic Maxwell-Juttner electron distribution. Maxwellian and "
+        "Kappa use finite wavelength-bin probability integrals followed by the measured detector-response "
+        "operator; Maxwellian uses sigma_v^2=e*T_e/m_e and first-order elastic Doppler mapping. "
+        "Kappa requires kappa>3/2 and both non-relativistic branches enforce theta_e<0.01 and "
+        "|u_q|/c<0.1 as conservative software validity screens. The MJ branch uses the polarized "
+        "single-particle kernel and explicit Thomson/Compton recoil selection. Spectral amplitude and "
+        "the selected detector-background basis are profiled jointly; supplied measurement, discrepancy, "
+        "systematic and laser/angle covariance enter the GLS/refit uncertainty. No absolute density is inferred."
+    ),
     "thomson_poisson_count_fit": (
         "Finite-bin count-space optical Thomson inference. The forward model integrates the "
         "Maxwellian wavelength probability over detector bins, applies the calibrated response "
