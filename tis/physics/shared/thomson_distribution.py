@@ -192,6 +192,7 @@ def _higher_order_spectral_evdf_closure(
         },
         "intrinsic_projected_evdf_central_velocity_moments_m_s": velocity_moments,
         "intrinsic_evdf_mean_velocity_parallel_m_s": mean,
+        "intrinsic_evdf_variance_velocity_m2_s2": float(physical_moments["variance"]),
         "intrinsic_evdf_moment_quadrature": (
             "exact_intervalwise_piecewise_linear_Gauss_Legendre_through_sixth_order"
         ),
@@ -1264,17 +1265,20 @@ def analyze_thomson_spectral_distribution(
         inverse = result["projected_evdf_inference"]
         velocity_grid = np.asarray(inverse["velocity_grid_m_s"] if use_relativistic_inverse else inverse["velocity_parallel_m_s"], dtype=float)
         projected_pdf = np.asarray(inverse["projected_evdf_s_m"] if use_relativistic_inverse else inverse["evdf_parallel_s_per_m"], dtype=float)
-        from scipy.integrate import trapezoid
         if (velocity_grid.ndim != 1 or projected_pdf.shape != velocity_grid.shape
                 or not np.all(np.isfinite(velocity_grid))
                 or not np.all(np.isfinite(projected_pdf)) or np.any(projected_pdf < 0.0)):
             raise ValueError("Projected EVDF returned an invalid probability density")
-        evdf_norm = float(trapezoid(projected_pdf, velocity_grid))
-        if not np.isfinite(evdf_norm) or evdf_norm <= 0.0:
-            raise ValueError("Projected EVDF has non-positive integrated probability")
+        # Match the canonical inverse's exact piecewise-linear finite-volume
+        # integration for normalization, mean and variance as well as orders 3-6.
+        from .thomson_evdf import _piecewise_linear_evdf_moments_through_sixth
+        evdf_physical_moments = _piecewise_linear_evdf_moments_through_sixth(
+            velocity_grid, projected_pdf
+        )
+        evdf_norm = float(evdf_physical_moments["normalization"])
         normalized_pdf = projected_pdf / evdf_norm
-        evdf_mean = float(trapezoid(velocity_grid * normalized_pdf, velocity_grid))
-        evdf_variance = float(trapezoid((velocity_grid - evdf_mean)**2 * normalized_pdf, velocity_grid))
+        evdf_mean = float(evdf_physical_moments["mean"])
+        evdf_variance = float(evdf_physical_moments["variance"])
         q = 2.0 * np.sin(float(scattering_angle_rad) / 2.0)
         c_light = 299792458.0
         if use_relativistic_inverse:

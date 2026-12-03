@@ -135,6 +135,9 @@ def test_spectral_evdf_closure_uses_exact_piecewise_linear_moments_on_nonuniform
     assert result["intrinsic_evdf_mean_velocity_parallel_m_s"] == pytest.approx(
         mean, rel=2e-13, abs=1e-8
     )
+    assert result["intrinsic_evdf_variance_velocity_m2_s2"] == pytest.approx(
+        central[2], rel=2e-12
+    )
     for order in range(2, 7):
         assert actual[order] == pytest.approx(
             central[order], rel=2e-12, abs=1e-8
