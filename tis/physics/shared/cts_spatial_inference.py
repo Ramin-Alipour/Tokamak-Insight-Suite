@@ -317,12 +317,26 @@ def analyze_full_em_cts_spatial_profiles(
     )
     augmented_rank = int(np.count_nonzero(augmented_singular > augmented_tol))
     identifiable = data_rank == fit.x.size
+    # A full-rank local Jacobian is not enough to justify an uncertainty
+    # estimate when the nonlinear optimizer has not converged.  In that case
+    # the returned profile is an optimizer candidate, not an accepted inverse
+    # solution, and its local covariance is deliberately withheld.
+    optimizer_converged = bool(fit.success)
     log_cov = (
         np.linalg.pinv(augmented_jacobian.T @ augmented_jacobian, rcond=1e-12)
-        if identifiable and augmented_rank == fit.x.size else None
+        if optimizer_converged and identifiable and augmented_rank == fit.x.size else None
     )
     scale = np.diag(np.exp(fit.x))
     profile_cov = scale @ log_cov @ scale if log_cov is not None else None
+    profile_uncertainty_status = (
+        "conditional_local_covariance"
+        if log_cov is not None
+        else "withheld_optimizer_not_converged"
+        if not optimizer_converged
+        else "withheld_data_jacobian_rank_deficient"
+        if not identifiable
+        else "withheld_augmented_jacobian_rank_deficient"
+    )
     whitened = np.linalg.solve(chol, residual_spectrum)
     chi2 = float(whitened @ whitened)
     dof = max(y.size - data_rank, 1)
@@ -368,7 +382,13 @@ def analyze_full_em_cts_spatial_profiles(
         }
     return {
         "model": "spatially_varying_magnetized_full_electromagnetic_CTS",
-        "optimizer_success": bool(fit.success), "optimizer_message": str(fit.message),
+        "optimizer_success": optimizer_converged,
+        "optimizer_message": str(fit.message),
+        "profile_solution_status": (
+            "converged_inverse_solution" if optimizer_converged
+            else "nonconverged_optimizer_candidate_only"
+        ),
+        "profile_uncertainty_status": profile_uncertainty_status,
         "node_ids": node_ids, "profile_parameter_names": active,
         "parameter_order": [{"parameter": name, "sample_id": node_id}
                             for name in active for node_id in node_ids],
