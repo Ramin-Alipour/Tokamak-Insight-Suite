@@ -1,6 +1,6 @@
 import numpy as np
 
-import tokamak_analysis.cts_full_em as full_em
+import tis.physics.shared.cts_full_em as full_em
 from tokamak_analysis.cts_analysis import analyze_cts_spectrum_model
 
 
