@@ -2737,3 +2737,28 @@ def test_maxwellian_primary_analysis_exposes_model_implied_projected_moments():
     assert closure["sixth_cumulant_standardized"] == 0.0
     assert closure["central_sixth_velocity_moment_uncertainty_m6_s6"] > 0.0
     assert "not be presented as a data-driven measurement" in closure["interpretation"]
+
+
+def test_poisson_fisher_jacobian_uses_second_order_stencils_at_active_bounds():
+    from tis.physics.shared.thomson_inference import _bounded_forward_jacobian
+
+    def forward(parameters):
+        x0, x1, x2 = parameters
+        return np.asarray([
+            x0**2 + 3.0*x1 + 4.0*x2,
+            2.0*x0 - x1 + x2**2,
+        ])
+
+    point = np.asarray([0.0, 2.0, 0.4])
+    jacobian = _bounded_forward_jacobian(
+        forward,
+        point,
+        np.full(3, 1.0e-4),
+        np.asarray([0.0, -np.inf, -1.0]),
+        np.asarray([np.inf, 2.0, 1.0]),
+    )
+    expected = np.asarray([
+        [0.0, 3.0, 4.0],
+        [2.0, -1.0, 0.8],
+    ])
+    assert jacobian == pytest.approx(expected, rel=1.0e-7, abs=1.0e-8)
