@@ -1419,7 +1419,7 @@ def render_advanced_thomson_physics_page(st) -> None:
             safe = json_safe(result)
             if model == "thomson_poisson_count_fit" and isinstance(result, Mapping):
                 st.subheader("Optical Thomson — Poisson count-space inference")
-                st.latex(r"T_e=\\frac{m_e c^2}{e}\\left[\\frac{\\sigma_\\lambda}{\\lambda_0,2\\sin(\\theta/2)}\\right]^2,\\qquad I_{ab}=\\sum_i\\frac{1}{\\mu_i}\\frac{\\partial\\mu_i}{\\partial p_a}\\frac{\\partial\\mu_i}{\\partial p_b}")
+                st.latex(r"T_e=\frac{m_e c^2}{e}\left[\frac{\sigma_\lambda}{\lambda_0\,2\sin(\theta/2)}\right]^2,\qquad I_{ab}=\sum_i\frac{1}{\mu_i}\frac{\partial\mu_i}{\partial p_a}\frac{\partial\mu_i}{\partial p_b}")
                 st.write({
                     "distribution_model": result.get("distribution_model"),
                     "electron_temperature_eV": result.get("electron_temperature_eV"),
