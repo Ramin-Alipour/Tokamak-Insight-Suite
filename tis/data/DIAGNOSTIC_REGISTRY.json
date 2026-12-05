@@ -818,6 +818,16 @@
           "unit": "boolean moment-existence map",
           "available_when": "finite-bin independent-Poisson Maxwellian/Kappa inference",
           "description": "Reports whether the third absolute and fourth central moments exist for the selected parametric EVDF."
+        },
+        {
+          "name": "expected_fisher_jacobian_method",
+          "unit": "string",
+          "description": "Numerical derivative scheme used to build the expected-count Poisson Fisher information; respects active physical parameter bounds."
+        },
+        {
+          "name": "expected_fisher_information_equation",
+          "unit": "equation",
+          "description": "I_ab = sum_i (1/mu_i) (d mu_i/d p_a)(d mu_i/d p_b)."
         }
       ],
       "assumptions": [
