@@ -57,6 +57,76 @@ def _finite_scalar(value, name, *, minimum=None, maximum=None):
 
 
 
+def _bounded_forward_jacobian(function, parameters, steps, lower_bounds, upper_bounds):
+    """Differentiate a vector forward model without stepping outside fit bounds.
+
+    Uses a non-uniform three-point central stencil in the interior and a
+    second-order one-sided stencil at active bounds. This is required for the
+    expected-count Jacobian used by the Poisson Fisher information: central
+    differences outside the feasible parameter domain can evaluate an
+    unphysical negative width, amplitude, or distribution index.
+    """
+    point = np.asarray(parameters, dtype=float)
+    step_values = np.asarray(steps, dtype=float)
+    lower = np.broadcast_to(np.asarray(lower_bounds, dtype=float), point.shape)
+    upper = np.broadcast_to(np.asarray(upper_bounds, dtype=float), point.shape)
+    if (point.ndim != 1 or step_values.shape != point.shape
+            or np.any(~np.isfinite(point)) or np.any(~np.isfinite(step_values))
+            or np.any(step_values <= 0.0) or np.any(point < lower)
+            or np.any(point > upper) or np.any(lower >= upper)):
+        raise ValueError("bounded Jacobian parameters, steps and bounds are inconsistent")
+    baseline = np.asarray(function(point), dtype=float)
+    if baseline.ndim != 1 or np.any(~np.isfinite(baseline)):
+        raise ValueError("bounded Jacobian function must return a finite vector")
+    jacobian = np.empty((baseline.size, point.size), dtype=float)
+    for index, requested_step in enumerate(step_values):
+        forward_room = float(upper[index] - point[index])
+        backward_room = float(point[index] - lower[index])
+        h_forward = min(float(requested_step), forward_room)
+        h_backward = min(float(requested_step), backward_room)
+        if h_forward > 0.0 and h_backward > 0.0:
+            plus = point.copy()
+            minus = point.copy()
+            plus[index] += h_forward
+            minus[index] -= h_backward
+            f_plus = np.asarray(function(plus), dtype=float)
+            f_minus = np.asarray(function(minus), dtype=float)
+            jacobian[:, index] = (
+                -h_forward / (h_backward * (h_backward + h_forward)) * f_minus
+                + (h_forward - h_backward) / (h_forward * h_backward) * baseline
+                + h_backward / (h_forward * (h_backward + h_forward)) * f_plus
+            )
+        elif h_forward > 0.0:
+            h = min(float(requested_step), forward_room / 2.0)
+            if h <= 0.0:
+                raise ValueError("upper parameter bound leaves no feasible finite-difference step")
+            plus = point.copy()
+            plus2 = point.copy()
+            plus[index] += h
+            plus2[index] += 2.0 * h
+            jacobian[:, index] = (
+                -3.0 * baseline + 4.0 * np.asarray(function(plus), dtype=float)
+                - np.asarray(function(plus2), dtype=float)
+            ) / (2.0 * h)
+        elif h_backward > 0.0:
+            h = min(float(requested_step), backward_room / 2.0)
+            if h <= 0.0:
+                raise ValueError("lower parameter bound leaves no feasible finite-difference step")
+            minus = point.copy()
+            minus2 = point.copy()
+            minus[index] -= h
+            minus2[index] -= 2.0 * h
+            jacobian[:, index] = (
+                3.0 * baseline - 4.0 * np.asarray(function(minus), dtype=float)
+                + np.asarray(function(minus2), dtype=float)
+            ) / (2.0 * h)
+        else:
+            raise ValueError(f"parameter {index} is fixed by coincident active bounds")
+    if np.any(~np.isfinite(jacobian)):
+        raise ValueError("bounded forward-model Jacobian contains non-finite derivatives")
+    return jacobian
+
+
 def _projected_evdf_thermodynamic_closure(evdf, electron_density_m3=None):
     """Close identifiable 1-D q-marginal pressure and kinetic-energy flux.
 
@@ -5490,27 +5560,10 @@ def fit_optical_thomson_poisson_counts(
     if distribution_model == "kappa":
         parameter_scale_values.append(max(abs(float(fit.x[5])), 1.0))
     parameter_scales = np.asarray(parameter_scale_values, dtype=float)
-    expected_jacobian = np.empty((wavelength.size, fit.x.size), dtype=float)
-    for parameter_index, parameter_scale in enumerate(parameter_scales):
-        step = np.cbrt(np.finfo(float).eps) * parameter_scale
-        plus = np.asarray(fit.x, dtype=float).copy()
-        minus = np.asarray(fit.x, dtype=float).copy()
-        plus[parameter_index] += step
-        minus[parameter_index] -= step
-        if (
-            distribution_model == "kappa"
-            and parameter_index == 5
-            and minus[5] <= 1.500000000001
-        ):
-            # Keep the numerical derivative inside the finite-variance Kappa
-            # domain even when the optimum approaches the kappa -> 3/2 edge.
-            expected_jacobian[:, parameter_index] = (
-                expected_counts(plus) - fitted
-            ) / step
-        else:
-            expected_jacobian[:, parameter_index] = (
-                expected_counts(plus) - expected_counts(minus)
-            ) / (2.0 * step)
+    finite_difference_steps = np.cbrt(np.finfo(float).eps) * parameter_scales
+    expected_jacobian = _bounded_forward_jacobian(
+        expected_counts, fit.x, finite_difference_steps, lower, upper
+    )
     fisher_sqrt_jacobian = expected_jacobian / np.sqrt(fitted)[:, None]
     column_norms = np.linalg.norm(fisher_sqrt_jacobian, axis=0)
     if np.any(~np.isfinite(column_norms)) or np.any(column_norms <= np.finfo(float).tiny):
