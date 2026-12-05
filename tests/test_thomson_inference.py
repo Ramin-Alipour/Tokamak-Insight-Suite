@@ -2429,6 +2429,9 @@ def test_analysis1_registry_declares_projected_moment_physics_outputs():
     assert "not the complete" in output["description"]
     assert "thomson_projected_evdf_parallel_pressure" in entries[0]["formula_registry_keys"]
     assert "thomson_projected_evdf_parallel_heat_flux_1d" in entries[0]["formula_registry_keys"]
+    output_names = {item["name"] for item in contract["output_specs"]}
+    assert "expected_fisher_jacobian_method" in output_names
+    assert "expected_fisher_information_equation" in output_names
 
 
 
