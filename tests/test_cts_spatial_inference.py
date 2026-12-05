@@ -401,3 +401,43 @@ def test_spatial_full_em_cts_inverse_is_exposed_through_product_dispatcher(monke
     np.testing.assert_array_equal(captured["args"][0], frequency)
     np.testing.assert_array_equal(captured["args"][1], spectrum)
     assert captured["kwargs"]["profile_bounds_relative"] == (0.1, 10.0)
+
+
+def test_spatial_profile_covariance_is_withheld_when_optimizer_does_not_converge(monkeypatch):
+    from types import SimpleNamespace
+
+    frequency = np.linspace(-3e6, 3e6, 8)
+
+    def fake_forward(frequency_shift_Hz, probe_frequency_Hz, geometry, **kwargs):
+        profile = np.asarray([
+            sample["electron_density_relative"]
+            for sample in geometry["frequency_resolved_geometry"][0]["scattering_samples"]
+        ])
+        return {"spectral_density": np.full(len(frequency_shift_Hz), np.mean(profile))}
+
+    def failed_optimizer(fun, x0, **kwargs):
+        # A full-rank local Jacobian must not promote a failed fit to a solution.
+        return SimpleNamespace(
+            x=np.asarray(x0, dtype=float),
+            jac=np.eye(len(x0) + 1, len(x0)),
+            success=False,
+            message="maximum function evaluations exceeded",
+        )
+
+    monkeypatch.setattr(spatial, "full_em_cts_spectral_density", fake_forward)
+    monkeypatch.setattr(spatial, "least_squares", failed_optimizer)
+    result = spatial.analyze_full_em_cts_spatial_profiles(
+        frequency, np.ones(8), probe_frequency_Hz=140e9,
+        scattering_geometry=_geometry(), forward_model_kwargs=_kwargs(),
+        signal_uncertainty=np.ones(8), background_mode="zero",
+        fit_electron_density_profile=True,
+        fit_electron_temperature_profile=False,
+        fit_ion_temperature_profile=False,
+        regularization_strength=0.1, profile_bounds_relative=(0.05, 20.0),
+    )
+
+    assert result["optimizer_success"] is False
+    assert result["profile_solution_status"] == "nonconverged_optimizer_candidate_only"
+    assert result["profile_uncertainty_status"] == "withheld_optimizer_not_converged"
+    assert result["profile_covariance_relative"] is None
+    assert result["log_profile_covariance"] is None
