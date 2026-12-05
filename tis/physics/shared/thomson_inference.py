@@ -5796,6 +5796,12 @@ def fit_optical_thomson_poisson_counts(
         "distribution_model": distribution_model,
         "projected_evdf_physical_moments": projected_moments,
         "projected_evdf_moment_covariance_method": "analytic_parametric_moment_jacobian_propagated_through_expected_Poisson_Fisher_fit_covariance",
+        "expected_fisher_jacobian_method": (
+            "bound_aware_second_order_finite_difference_of_exact_expected_bin_counts"
+        ),
+        "expected_fisher_information_equation": (
+            "I_ab = sum_i (1/mu_i) (d mu_i/d p_a) (d mu_i/d p_b)"
+        ),
         "kappa": float(fit.x[5]) if distribution_model == "kappa" else None,
         "kappa_uncertainty": float(np.sqrt(max(covariance[5, 5], 0.0))) if distribution_model == "kappa" else None,
         "identifiability": {
