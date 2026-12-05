@@ -111,6 +111,9 @@ def test_spatial_inverse_is_registered_in_dispatcher_and_dashboard():
     app = (Path(__file__).resolve().parents[1] / "app.py").read_text(encoding="utf-8")
     assert "full_em_spatial_profiles" in app
     assert "run_cts_spatial_profiles" in app
+    assert "profile_solution_status" in app
+    assert "profile_uncertainty_status" in app
+    assert "optimizer did not converge" in app
     assert callable(analyze_cts_spectrum_model)
 
 
