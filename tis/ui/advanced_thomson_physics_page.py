@@ -64,7 +64,7 @@ def _example_kappa_bin_density(wavelength_nm, laser_nm, q_factor, flow_m_s,
 
 MODEL_LABELS = {
     "thomson_temperature_from_spectral_width": "Optical Thomson — conditional Maxwellian temperature from intrinsic thermal width with joint covariance",
-    "thomson_poisson_count_fit": "Optical Thomson — finite-bin Maxwellian inference from photon counts with Poisson likelihood and joint geometry covariance",
+    "thomson_poisson_count_fit": "Optical Thomson — finite-bin Maxwellian / Kappa inference from photon counts with Poisson likelihood and joint geometry covariance",
     "thomson_kinetic_background_fit": "Optical Thomson — finite-bin Maxwellian / Kappa / relativistic Maxwell-Jüttner inference with structured background and joint covariance",
     "thomson_n_population_relativistic_fit": "Optical Thomson — joint inference of 2–8 relativistic Maxwell-Juttner populations, number fractions and shared or component flows",
     "thomson_multiview_3d_evdf": "Optical Thomson — rank-gated 3-D EVDF inversion from caller-supplied kernels",
@@ -155,8 +155,9 @@ MODEL_PHYSICS_NOTES = {
     ),
     "thomson_poisson_count_fit": (
         "Finite-bin count-space optical Thomson inference. The forward model integrates the "
-        "Maxwellian wavelength probability over detector bins, applies the calibrated response "
-        "matrix to expected counts, and adds a non-negative detector-space linear background. "
+        "exact Maxwellian or finite-variance isotropic-Kappa wavelength probability over detector "
+        "bins, applies the calibrated response matrix to expected counts, and adds a non-negative "
+        "detector-space linear background. "
         "The independent-Poisson deviance is minimized; uncertainty uses the expected Fisher "
         "matrix I_ab = sum_i (1/mu_i)(d mu_i/d p_a)(d mu_i/d p_b). Its expected-count Jacobian "
         "uses bound-aware second-order finite differences (central in the interior, one-sided "
@@ -1416,7 +1417,27 @@ def render_advanced_thomson_physics_page(st) -> None:
                 else:
                     result = run_advanced_physics(model, **config)
             safe = json_safe(result)
-            if model == "thomson_projected_evdf" and isinstance(result, Mapping):
+            if model == "thomson_poisson_count_fit" and isinstance(result, Mapping):
+                st.subheader("Optical Thomson — Poisson count-space inference")
+                st.latex(r"T_e=\\frac{m_e c^2}{e}\\left[\\frac{\\sigma_\\lambda}{\\lambda_0,2\\sin(\\theta/2)}\\right]^2,\\qquad I_{ab}=\\sum_i\\frac{1}{\\mu_i}\\frac{\\partial\\mu_i}{\\partial p_a}\\frac{\\partial\\mu_i}{\\partial p_b}")
+                st.write({
+                    "distribution_model": result.get("distribution_model"),
+                    "electron_temperature_eV": result.get("electron_temperature_eV"),
+                    "electron_temperature_uncertainty_eV": result.get("electron_temperature_uncertainty_eV"),
+                    "electron_velocity_projection_m_s": result.get("electron_velocity_projection_m_s"),
+                    "kappa": result.get("kappa"),
+                    "captured_spectral_probability": result.get("captured_spectral_probability"),
+                    "poisson_deviance": result.get("poisson_deviance"),
+                    "identifiability": result.get("identifiability"),
+                    "expected_fisher_jacobian_method": result.get("expected_fisher_jacobian_method"),
+                    "physical_parameter_covariance": result.get("physical_parameter_covariance"),
+                })
+                st.caption(
+                    "The fit is conditional on the supplied laser wavelength, scattering geometry and "
+                    "detector response. Counts identify line shape and projected flow, not absolute "
+                    "electron density or calibrated scattered power."
+                )
+            elif model == "thomson_projected_evdf" and isinstance(result, Mapping):
                 st.subheader("Optical Thomson EVDF — q-parallel physical moments")
                 st.latex(r"\mu_n=\int (v_q-u_q)^n f_q(v_q)\,dv_q,\qquad T_{eq,q}=\frac{m_e}{e}\,\mathrm{Var}(v_q)")
                 st.write({
