@@ -6526,6 +6526,16 @@
         {
           "name": "fast_ion_flow_projection_m_s",
           "unit": "m s^-1; fast-ion bulk-flow projection onto q; one value per frequency-resolved geometry sample"
+        },
+        {
+          "name": "profile_solution_status",
+          "unit": "enumeration",
+          "description": "Distinguishes a converged inverse solution from a nonconverged optimizer candidate."
+        },
+        {
+          "name": "profile_uncertainty_status",
+          "unit": "enumeration",
+          "description": "States whether local profile covariance is available or withheld, including optimizer convergence and data-identifiability reasons."
         }
       ],
       "assumptions": [
