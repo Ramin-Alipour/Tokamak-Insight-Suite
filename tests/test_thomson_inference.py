@@ -2287,6 +2287,12 @@ def test_poisson_optical_thomson_recovers_temperature_flow_and_joint_geometry_co
     assert result["electron_velocity_projection_uncertainty_m_s"] > 0.0
     assert result["density_inference_available"] is False
     assert result["poisson_deviance"] >= 0.0
+    assert result["expected_fisher_jacobian_method"] == (
+        "bound_aware_second_order_finite_difference_of_exact_expected_bin_counts"
+    )
+    assert result["expected_fisher_information_equation"] == (
+        "I_ab = sum_i (1/mu_i) (d mu_i/d p_a) (d mu_i/d p_b)"
+    )
 
     routed = product_poisson_fit(
         wavelength, counts,
