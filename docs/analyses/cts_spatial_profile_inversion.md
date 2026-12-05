@@ -37,6 +37,14 @@ increasing grid of regularization strengths reruns the full inverse and
 reports profile spread as regularization-choice sensitivity, separate from
 measurement uncertainty.
 
+A full-rank Jacobian does not make a failed nonlinear optimization a valid
+inverse solution. If the optimizer reports non-convergence, the returned
+profile is explicitly marked `nonconverged_optimizer_candidate_only` and the
+profile covariance is withheld with status
+`withheld_optimizer_not_converged`. The Dashboard displays this state instead
+of presenting the candidate as a completed inversion. A local covariance is
+reported only for a converged optimizer and a data-identifiable profile.
+
 The response matrix is applied once after the spatially integrated spectrum.
 An optional fixed background is added in detector space. The function does
 not estimate a background model.
