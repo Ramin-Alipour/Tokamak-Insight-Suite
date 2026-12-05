@@ -386,23 +386,25 @@ def test_registered_spectral_distribution_dashboard_exposes_projected_pressure_i
 
 
 
-def test_dashboard_exposes_product_api_poisson_count_inference_for_kappa_and_maxwellian():
-    source = APP_PATH.read_text(encoding="utf-8")
-    assert "Fit integer detector counts with the finite-bin independent-Poisson likelihood" in source
-    assert "product_api.fit_optical_thomson_poisson_counts(" in source
-    assert "distribution_model='kappa' if model=='non_collective_kappa' else 'maxwellian'" in source
-    assert "Poisson_deviance" in source
-    assert "kappa_uncertainty" in source
-    assert "Remove the selected uncertainty column and Gaussian covariance uploads" in source
+def test_dashboard_does_not_expose_removed_analysis1_raw_count_likelihood():
+    app_source = APP_PATH.read_text(encoding="utf-8")
+    workspace_source = (
+        Path(__file__).resolve().parents[1] / "tis" / "ui" / "product_workspace_page.py"
+    ).read_text(encoding="utf-8")
+    for obsolete in (
+        "poisson_count_mode",
+        "fit_optical_thomson_poisson_counts",
+        "likelihood='independent_Poisson'",
+        "Poisson_deviance",
+    ):
+        assert obsolete not in app_source
+        assert obsolete not in workspace_source
 
-
-
-def test_product_workspace_documents_and_renders_analysis1_poisson_count_route():
-    source = (Path(__file__).resolve().parents[1] / "tis" / "ui" / "product_workspace_page.py").read_text(encoding="utf-8")
-    assert "likelihood='independent_Poisson'" in source
-    assert "observed_counts" in source
-    assert 'result.get("likelihood") == "independent_Poisson"' in source
-    assert '"kappa_1sigma"' in source
+    # Count-space EVDF inversion remains a distinct registered workflow.
+    api_source = (
+        Path(__file__).resolve().parents[1] / "tis" / "products" / "thomson" / "api.py"
+    ).read_text(encoding="utf-8")
+    assert "def reconstruct_thomson_evdf_poisson" in api_source
 
 
 def test_analysis1_dashboard_exposes_spectral_distribution_moments_from_the_same_evdf():

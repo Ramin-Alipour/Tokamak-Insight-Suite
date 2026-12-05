@@ -933,16 +933,9 @@ elif page=='Spectral Analysis':
                 'non_collective_kappa',
                 'non_collective_relativistic_maxwell_juttner',
             ],index=None,placeholder='Select a physical model',key='ts_infer_model')
-            poisson_count_mode=st.checkbox(
-                'Fit integer detector counts with the finite-bin independent-Poisson likelihood',
-                value=False,key='ts_infer_poisson_count_mode',
-                help='Runs each channel through the registered Thomson product API. Supports Maxwellian and finite-variance Kappa models; count data do not identify absolute density.'
-            )
-            if poisson_count_mode:
-                st.info('In this mode the selected spectral column must contain non-negative integer photon/count observations, not background-subtracted or arbitrary calibrated floating-point intensity. The current count likelihood uses a non-negative linear detector background and independent Poisson statistics.')
             collective_kappa_mode=st.checkbox(
                 'Use optical collective-Kappa dielectric inference (multi-population)',
-                value=False,key='ts_infer_collective_kappa_mode',disabled=poisson_count_mode,
+                value=False,key='ts_infer_collective_kappa_mode',
                 help='Activates the Landau–FDT collective dielectric solver. Supply explicit ion composition, ion/electron flows, geometry and optional population mixtures below.'
             )
             collective_kappa_inputs_text=''
@@ -974,7 +967,7 @@ elif page=='Spectral Analysis':
                 response_channel_upload=st.file_uploader('Alternative: channel-specific measured response matrices JSON (Nchannel × Nλ × Nλ)',type=['json'],key='ts_infer_channel_response')
                 response_unc_upload=st.file_uploader('Optional shared response-kernel or response-matrix 1σ CSV',type=['csv','txt'],key='ts_infer_response_unc')
                 response_channel_unc_upload=st.file_uploader('Optional channel-specific response-matrix 1σ JSON',type=['json'],key='ts_infer_channel_response_unc')
-                if model in {'non_collective_maxwellian','non_collective_kappa','non_collective_relativistic_maxwell_juttner'} and not poisson_count_mode:
+                if model in {'non_collective_maxwellian','non_collective_kappa','non_collective_relativistic_maxwell_juttner'}:
                     joint_covariance_upload=st.file_uploader('Optional full cross-channel spectral covariance CSV (channel-major order)',type=['csv','txt'],key='ts_infer_joint_covariance')
                     if model=='non_collective_relativistic_maxwell_juttner':
                         st.caption('For relativistic Maxwell-Juttner, non-zero cross-channel covariance is used by a joint fit with shared electron temperature and scattering-vector flow; channels must share the same wavelength grid, scattering geometry and measured response. Per-channel marginal fits are retained separately.')
@@ -989,11 +982,11 @@ elif page=='Spectral Analysis':
                     value='0.0',key='ts_infer_kappa_laser_angle_cov',
                     help='Used with both supplied marginal 1σ calibration uncertainties. The 2×2 calibration covariance must be positive semidefinite.',
                 )
-            joint_spatial_spectral=st.checkbox('Use joint wavelength-resolved spatial inversion (selected Maxwellian / Kappa / relativistic model)',value=False,disabled=poisson_count_mode or model not in {'non_collective_maxwellian','non_collective_kappa','non_collective_relativistic_maxwell_juttner'},key='ts_infer_joint_spatial')
+            joint_spatial_spectral=st.checkbox('Use joint wavelength-resolved spatial inversion (selected Maxwellian / Kappa / relativistic model)',value=False,disabled=model not in {'non_collective_maxwellian','non_collective_kappa','non_collective_relativistic_maxwell_juttner'},key='ts_infer_joint_spatial')
             if collective_kappa_mode:
                 joint_spatial_spectral=False
             channel_laser_profile_upload=None
-            if not joint_spatial_spectral and not poisson_count_mode and model in {'non_collective_maxwellian','non_collective_kappa','non_collective_relativistic_maxwell_juttner'}:
+            if not joint_spatial_spectral and model in {'non_collective_maxwellian','non_collective_kappa','non_collective_relativistic_maxwell_juttner'}:
                 channel_laser_profile_upload=st.file_uploader(
                     'Optional measured incident laser spectrum CSV (incident_wavelength_nm, spectral_power_density_per_nm)',
                     type=['csv','txt'],key='ts_infer_laser_profile',
@@ -1005,7 +998,7 @@ elif page=='Spectral Analysis':
                 help='Supply the complete calibrated spectral model-discrepancy covariance, including cross-channel blocks. It is added once to measurement covariance before GLS; for joint spatial-spectral inference this matrix covers all measured channel-wavelength samples.',
             )
             systematic_covariance_upload=None
-            if not joint_spatial_spectral and not poisson_count_mode and model in {'non_collective_maxwellian','non_collective_kappa','non_collective_relativistic_maxwell_juttner'}:
+            if not joint_spatial_spectral and model in {'non_collective_maxwellian','non_collective_kappa','non_collective_relativistic_maxwell_juttner'}:
                 systematic_covariance_upload=st.file_uploader(
                     'Optional additive systematic spectral covariance CSV (shared wavelength block, channel blocks, or full channel-major matrix)',
                     type=['csv','txt'],key='ts_infer_systematic_covariance',
@@ -1021,7 +1014,7 @@ elif page=='Spectral Analysis':
             channel_background_degree=2
             channel_background_interior_knots=3
             channel_background_templates_upload=None
-            if not joint_spatial_spectral and not poisson_count_mode and model in {'non_collective_maxwellian','non_collective_kappa','non_collective_relativistic_maxwell_juttner'}:
+            if not joint_spatial_spectral and model in {'non_collective_maxwellian','non_collective_kappa','non_collective_relativistic_maxwell_juttner'}:
                 st.markdown('**Channel-wise physical-fit detector background**')
                 channel_background_model=st.selectbox(
                     'Channel-wise detector-background basis',
@@ -1217,7 +1210,6 @@ elif page=='Spectral Analysis':
                 'channel_col': channel_col, 'radius_col': radius_col,
                 'wavelength_col': wavelength_col, 'signal_col': signal_col,
                 'uncertainty_col': uncertainty_col, 'model': model,
-                'poisson_count_mode': poisson_count_mode,
                 'collective_kappa_mode': collective_kappa_mode,
                 'collective_kappa_inputs': collective_kappa_inputs_text,
                 'laser_wavelength_nm': laser_nm_text,
@@ -1549,60 +1541,7 @@ elif page=='Spectral Analysis':
                             'incident_direction':_parse_ts_vector(incident_direction_text,'Incident direction'),
                             'scattered_direction':_parse_ts_vector(scattered_direction_text,'Scattered direction'),
                         })
-                    if poisson_count_mode:
-                        if model not in {'non_collective_maxwellian','non_collective_kappa'}:
-                            raise ValueError('The Poisson count-space likelihood currently supports only non-collective Maxwellian and finite-variance Kappa models.')
-                        if joint_spatial_spectral or collective_kappa_mode or absolute_density:
-                            raise ValueError('Poisson count-space inference is a per-channel shape/temperature/flow fit; joint spatial inversion, collective CTS and absolute-density inference are not part of this likelihood.')
-                        if signal_uncertainty is not None or response_uncertainty is not None or model_discrepancy_covariance is not None or systematic_covariance is not None or joint_spectral_covariance is not None:
-                            raise ValueError('The current independent-Poisson route does not accept Gaussian pointwise uncertainty/covariance, response uncertainty, path-density inputs or additive Gaussian discrepancy/systematic covariance. Remove those uploads and the selected uncertainty column.')
-                        poisson_laser_profile_kwargs={}
-                        if channel_laser_profile_upload is not None:
-                            poisson_laser_profile_table=pd.read_csv(
-                                channel_laser_profile_upload,header=None
-                            ).to_numpy(dtype=float)
-                            if (poisson_laser_profile_table.ndim!=2
-                                    or poisson_laser_profile_table.shape[1]!=2
-                                    or poisson_laser_profile_table.shape[0]<3
-                                    or not np.all(np.isfinite(poisson_laser_profile_table))):
-                                raise ValueError('The incident laser spectrum CSV must contain at least three finite rows and exactly two columns: wavelength_nm and spectral_power_density_per_nm.')
-                            poisson_laser_profile_kwargs={
-                                'laser_spectrum_wavelength_nm':poisson_laser_profile_table[:,0],
-                                'laser_spectrum_density_per_nm':poisson_laser_profile_table[:,1],
-                            }
-                        product_api=load_product_api('thomson-scattering')
-                        distribution_model='kappa' if model=='non_collective_kappa' else 'maxwellian'
-                        poisson_channels=[]
-                        for channel_index in range(spectra.shape[0]):
-                            channel_response=instrument_response
-                            if np.asarray(channel_response).ndim==3:
-                                channel_response=np.asarray(channel_response)[channel_index]
-                            channel_result=product_api.run_analysis(
-                                1,wavelengths[channel_index],spectra[channel_index],
-                                likelihood='independent_Poisson',
-                                laser_wavelength_nm=laser_nm,
-                                scattering_angle_rad=angle_rad,
-                                instrument_response=channel_response,
-                                distribution_model=distribution_model,
-                                laser_wavelength_uncertainty_nm=0.0 if laser_unc_value is None else laser_unc_value,
-                                scattering_angle_uncertainty_rad=0.0 if angle_unc_value is None else angle_unc_value,
-                                laser_angle_covariance_nm_rad=laser_angle_covariance_value,
-                                **poisson_laser_profile_kwargs,
-                            )
-                            channel_result['channel_index']=channel_index
-                            channel_result['radius_m']=float(radii[channel_index])
-                            poisson_channels.append(channel_result)
-                        result={
-                            'analysis_id':1,
-                            'analysis_model':f'noncollective_{distribution_model}_independent_Poisson',
-                            'model':model,
-                            'likelihood':'independent_Poisson',
-                            'fit_statistic':'Poisson_deviance',
-                            'channels':poisson_channels,
-                            'density_inference_available':False,
-                            'absolute_power_inference_available':False,
-                            'dashboard_execution_path':'tis.products.thomson.api.fit_optical_thomson_poisson_counts',
-                        }
+                    if joint_spatial_spectral:
                     elif joint_spatial_spectral:
                         if laser_unc_value is not None or angle_unc_value is not None or response_uncertainty is not None:
                             raise ValueError('The current joint spatial-spectral inverse treats laser geometry and the supplied response operator as fixed; omit their uncertainty inputs rather than having them silently ignored.')
@@ -1685,31 +1624,6 @@ elif page=='Spectral Analysis':
                     ]
                     if coverage_rows:
                         st.dataframe(pd.DataFrame(coverage_rows),width="stretch")
-                if result.get('likelihood')=='independent_Poisson':
-                    st.markdown('**Finite-bin independent-Poisson count inference**')
-                    st.caption('Each channel was executed through the Thomson product API. The fitted Kappa parameter is jointly estimated with line centre, standard deviation, signal amplitude and detector-background coefficients; no Gaussian chi-square is reported for Poisson data.')
-                    st.json({
-                        'analysis_model':result.get('analysis_model'),
-                        'fit_statistic':result.get('fit_statistic'),
-                        'absolute_density_inference':result.get('density_inference_available'),
-                        'absolute_power_inference':result.get('absolute_power_inference_available'),
-                        'execution_path':result.get('dashboard_execution_path'),
-                    })
-                    st.dataframe(pd.DataFrame([{
-                        'channel_index':channel.get('channel_index'),
-                        'radius_m':channel.get('radius_m'),
-                        'Te_eV':channel.get('electron_temperature_eV'),
-                        'flow_q_m_s':channel.get('electron_velocity_projection_m_s'),
-                        'kappa':channel.get('kappa'),
-                        'kappa_1sigma':channel.get('kappa_uncertainty'),
-                        'projected_EVDF_variance_m2_s2':(channel.get('projected_evdf_physical_moments') or {}).get('variance_velocity_q_m2_s2'),
-                        'projected_EVDF_excess_kurtosis':(channel.get('projected_evdf_physical_moments') or {}).get('excess_kurtosis'),
-                        'projected_EVDF_kurtosis_1sigma':(channel.get('projected_evdf_physical_moments') or {}).get('excess_kurtosis_standard_uncertainty'),
-                        'projected_EVDF_fourth_moment_status':(channel.get('projected_evdf_physical_moments') or {}).get('moment_existence',{}).get('fourth_moment'),
-                        'Poisson_deviance':channel.get('poisson_deviance'),
-                        'reduced_deviance':channel.get('reduced_poisson_deviance'),
-                        'identifiability':(channel.get('identifiability') or {}).get('status'),
-                    } for channel in result.get('channels',[])]),width="stretch",hide_index=True)
                 if result.get('validity_screening'):
                     st.markdown('**Selected-model validity screening**')
                     st.json(result['validity_screening'])

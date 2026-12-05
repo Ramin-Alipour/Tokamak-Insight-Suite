@@ -838,7 +838,52 @@ def fit_general_temperature_tensor_thomson_spectra(
     if distribution_model=="kappa" and fit_kappa_index:
         lower[-1]=np.log(kappa_lower-1.5)
         upper[-1]=np.log(kappa_upper-1.5)
-    fit=least_squares(residual,p0,bounds=(lower,upper),method="trf",x_scale="jac",max_nfev=int(max_nfev))
+    def physical_parameter_jacobian(parameters):
+        """Finite-difference mixed-unit fit parameters at physically resolvable steps.
+
+        Velocity parameters are in m/s. A machine-epsilon perturbation around
+        a zero-flow seed is many orders below the spectral wavelength precision
+        and can produce zero numerical-Jacobian columns. The velocity step is
+        therefore scaled to the speed of light, while other parameters retain
+        their natural scale. One-sided differences are used at active bounds.
+        """
+        point = np.asarray(parameters, dtype=float)
+        base = residual(point)
+        jacobian = np.empty((base.size, point.size), dtype=float)
+        root_step = np.cbrt(np.finfo(float).eps)
+        for column in range(point.size):
+            step = (
+                root_step * 299792458.0
+                if 6 <= column < 9
+                else root_step * max(1.0, abs(float(point[column])))
+            )
+            left_room = float(point[column] - lower[column])
+            right_room = float(upper[column] - point[column])
+            if left_room >= step and right_room >= step:
+                plus = point.copy()
+                minus = point.copy()
+                plus[column] += step
+                minus[column] -= step
+                jacobian[:, column] = (residual(plus) - residual(minus)) / (2.0 * step)
+            elif right_room > 0.0:
+                h = min(step, right_room)
+                plus = point.copy()
+                plus[column] += h
+                jacobian[:, column] = (residual(plus) - base) / h
+            elif left_room > 0.0:
+                h = min(step, left_room)
+                minus = point.copy()
+                minus[column] -= h
+                jacobian[:, column] = (base - residual(minus)) / h
+            else:
+                jacobian[:, column] = 0.0
+        return jacobian
+
+    fit=least_squares(
+        residual, p0, jac=physical_parameter_jacobian,
+        bounds=(lower,upper), method="trf", x_scale="jac",
+        max_nfev=int(max_nfev),
+    )
     if not fit.success or not np.all(np.isfinite(fit.x)):
         raise RuntimeError(f"general temperature-tensor spectral fit failed: {fit.message}")
     jac=np.asarray(fit.jac,dtype=float)
