@@ -5055,7 +5055,12 @@ elif page=='Advanced Analysis':
                     if spatial_response_upload is not None:
                         kwargs_spatial['instrument_response']=pd.read_csv(spatial_response_upload,header=None).to_numpy(dtype=float)
                     result_cts=analyze_cts_spectrum_model(model='full_em_spatial_profiles',frequency_shift_Hz=frequency,spectrum=spectrum,**kwargs_spatial)
-                    st.success('Spatial Full-EM CTS profile inversion completed.')
+                    if result_cts.get('optimizer_success', False):
+                        st.success('Spatial Full-EM CTS profile inversion converged.')
+                    else:
+                        st.warning('Spatial Full-EM CTS optimizer did not converge. Returned profiles are candidates only, not an accepted inverse solution.')
+                    if result_cts.get('profile_covariance_relative') is None:
+                        st.info('Profile covariance withheld: '+str(result_cts.get('profile_uncertainty_status', 'uncertainty status unavailable')))
                     st.json(result_cts)
                     json_download('Export spatial Full-EM CTS profiles and covariance',result_cts,'tis_cts_spatial_profiles.json')
                     add_report_section('Spatial Full-EM CTS profile inversion',result_cts)
