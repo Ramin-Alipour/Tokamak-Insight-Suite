@@ -433,3 +433,21 @@ def test_dashboard_channel_path_density_uses_registered_thomson_product_api():
     assert result["channel_count"] == 2
     assert np.asarray(result["electron_density_path_averaged_m3"]).shape == (2,)
     assert result["identifiability"]["status"] == "one_weighted_path_average_per_independent_channel_identifiable"
+
+
+def test_dashboard_exposes_complete_poisson_maxwellian_kappa_optical_thomson_path():
+    from tis.ui import advanced_thomson_physics_page as dashboard
+
+    model = "thomson_poisson_count_fit"
+    assert model in dashboard.MODEL_LABELS
+    assert "Maxwellian / Kappa" in dashboard.MODEL_LABELS[model]
+    assert model in dashboard.MODEL_PHYSICS_NOTES
+    assert "bound-aware second-order finite differences" in dashboard.MODEL_PHYSICS_NOTES[model]
+    source = (
+        Path(__file__).resolve().parents[1]
+        / "tis" / "ui" / "advanced_thomson_physics_page.py"
+    ).read_text(encoding="utf-8")
+    assert "tis.products.thomson.api.fit_optical_thomson_poisson_counts" in source
+    assert 'model == "thomson_poisson_count_fit"' in source
+    assert "expected_fisher_jacobian_method" in source
+    assert r"I_{ab}=\sum_i\frac{1}{\mu_i}" in source
