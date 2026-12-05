@@ -214,6 +214,8 @@ def test_spatial_profile_data_only_identifiability_contract_is_registered_and_ex
             "profile_data_only_jacobian_rank",
             "profile_augmented_jacobian_rank",
             "regularization_contributed_to_identifiability",
+            "profile_solution_status",
+            "profile_uncertainty_status",
         } <= output_names
         profile_mode = next(
             item for item in cts["execution_contract"]["workflow_modes"]
