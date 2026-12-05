@@ -1,7 +1,7 @@
 import numpy as np
 import pytest
 
-import tokamak_analysis.cts_spatial_inference as spatial
+import tis.physics.shared.cts_spatial_inference as spatial
 
 
 def _geometry(n_frequency=8):
