@@ -158,8 +158,11 @@ MODEL_PHYSICS_NOTES = {
         "Maxwellian wavelength probability over detector bins, applies the calibrated response "
         "matrix to expected counts, and adds a non-negative detector-space linear background. "
         "The independent-Poisson deviance is minimized; uncertainty uses the expected Fisher "
-        "matrix I_ab = sum_i (1/mu_i)(d mu_i/d p_a)(d mu_i/d p_b), with rank and conditioning "
-        "gates. Geometry covariance and fitted-center/geometry cross-covariance propagate "
+        "matrix I_ab = sum_i (1/mu_i)(d mu_i/d p_a)(d mu_i/d p_b). Its expected-count Jacobian "
+        "uses bound-aware second-order finite differences (central in the interior, one-sided "
+        "at active physical parameter bounds), avoiding evaluations outside the feasible "
+        "amplitude, width and distribution-index domain. Rank and conditioning gates apply. "
+        "Geometry covariance and fitted-center/geometry cross-covariance propagate "
         "through C_(Te,vq)=J C_input J^T. Counts alone do not determine absolute density or "
         "scattered power in watts."
     ),
