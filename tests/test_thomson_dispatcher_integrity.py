@@ -43,7 +43,7 @@ def test_dashboard_only_models_dispatch_to_their_physical_solvers(monkeypatch):
     scattering = importlib.import_module("tis.products.thomson.physics.thomson_scattering")
 
     def marker(name):
-        return lambda *args, **kwargs: (name, args, kwargs)
+        return lambda *args, **kwargs: {"solver": name, "args": args, "kwargs": kwargs}
 
     monkeypatch.setattr(physics, "analyze_landau_fdt_full_em_spectrum",
                         marker("landau_fdt_full_em_spectrum"))
@@ -65,4 +65,8 @@ def test_dashboard_only_models_dispatch_to_their_physical_solvers(monkeypatch):
     }
     for model, expected in routes.items():
         result = physics.run_advanced_thomson_physics(model, marker=17)
-        assert result == (expected, (), {"marker": 17})
+        assert result["solver"] == expected
+        assert result["args"] == ()
+        assert result["kwargs"] == {"marker": 17}
+        assert result["public_physics_entrypoint"] == model
+        assert result["automatic_model_substitution"] is False
