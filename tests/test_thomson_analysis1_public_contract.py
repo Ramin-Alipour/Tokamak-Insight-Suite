@@ -8,7 +8,7 @@ def test_thomson_model_comparison_is_exposed_in_package_api():
     assert callable(thomson_model_comparison.compare_thomson_forward_models)
 
 
-def test_thomson_registry_does_not_advertise_raw_count_likelihood():
+def test_thomson_registry_advertises_scoped_raw_count_likelihood():
     registry = json.loads(
         (Path(__file__).resolve().parents[1] / "DIAGNOSTIC_REGISTRY.json").read_text(
             encoding="utf-8"
@@ -20,11 +20,11 @@ def test_thomson_registry_does_not_advertise_raw_count_likelihood():
         "tokamak_analysis.thomson_model_comparison.compare_thomson_forward_models"
         in functions
     )
-    assert (
-        "tokamak_analysis.advanced_inference.poisson_deviance_residual"
-        not in functions
-    )
-    assert "No raw-count Poisson likelihood" in entry.get("implementation_status", "")
+    assert "tis.physics.shared.thomson_inference.fit_optical_thomson_poisson_counts" in functions
+    assert "tis.products.thomson.api.fit_optical_thomson_poisson_counts" in functions
+    status = entry.get("implementation_status", "")
+    assert "Finite-bin independent-Poisson count-space inference" in status
+    assert "does not infer absolute density" in status
 
 
 def test_thomson_model_comparison_requires_same_measured_bins_and_parameter_counts():
