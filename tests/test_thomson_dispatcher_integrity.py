@@ -30,3 +30,39 @@ def test_supported_route_set_contains_spatial_and_full_em_inverses():
         "cts_tabulated_evdf_landau",
         "cts_electrostatic_measured_spectrum_inference",
     } <= ADVANCED_THOMSON_PHYSICS_MODELS
+
+
+def test_dashboard_only_models_dispatch_to_their_physical_solvers(monkeypatch):
+    """Every newly exposed Analysis-1 choice must execute a real solver route."""
+    import importlib
+
+    from tis.products.thomson.physics import cts_full_physics as physics
+
+    inference = importlib.import_module("tis.physics.shared.thomson_inference")
+    poisson_evdf = importlib.import_module("tis.physics.shared.thomson_evdf_poisson")
+    scattering = importlib.import_module("tis.products.thomson.physics.thomson_scattering")
+
+    def marker(name):
+        return lambda *args, **kwargs: (name, args, kwargs)
+
+    monkeypatch.setattr(physics, "analyze_landau_fdt_full_em_spectrum",
+                        marker("landau_fdt_full_em_spectrum"))
+    monkeypatch.setattr(physics, "collective_multi_population_tabulated_electron_spectral_density",
+                        marker("cts_multi_population_tabulated_evdf_landau"))
+    monkeypatch.setattr(inference, "fit_optical_thomson_poisson_counts",
+                        marker("thomson_poisson_count_fit"))
+    monkeypatch.setattr(poisson_evdf, "reconstruct_thomson_evdf_poisson",
+                        marker("thomson_projected_evdf_poisson"))
+    monkeypatch.setattr(scattering, "infer_thomson_path_averaged_density",
+                        marker("thomson_channel_path_averaged_density"))
+
+    routes = {
+        "landau_fdt_full_em_spectrum": "landau_fdt_full_em_spectrum",
+        "cts_multi_population_tabulated_evdf_landau": "cts_multi_population_tabulated_evdf_landau",
+        "thomson_poisson_count_fit": "thomson_poisson_count_fit",
+        "thomson_projected_evdf_poisson": "thomson_projected_evdf_poisson",
+        "thomson_channel_path_averaged_density": "thomson_channel_path_averaged_density",
+    }
+    for model, expected in routes.items():
+        result = physics.run_advanced_thomson_physics(model, marker=17)
+        assert result == (expected, (), {"marker": 17})

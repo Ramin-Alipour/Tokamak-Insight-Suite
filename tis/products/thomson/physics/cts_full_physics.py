@@ -810,6 +810,11 @@ def collective_non_gyrotropic_gaussian_electron_spectrum(
 # actionable errors for unsupported model names.
 ADVANCED_THOMSON_PHYSICS_MODELS = frozenset({
     "thomson_kinetic_background_fit",
+    "thomson_projected_evdf_poisson",
+    "thomson_poisson_count_fit",
+    "thomson_channel_path_averaged_density",
+    "landau_fdt_full_em_spectrum",
+    "cts_multi_population_tabulated_evdf_landau",
     "thomson_n_population_relativistic_fit",
     "thomson_multiview_3d_evdf",
     "thomson_multiview_3d_evdf_regularization_sensitivity",
@@ -1062,6 +1067,14 @@ def run_advanced_thomson_physics(model, *args, **kwargs):
         solver = thomson_electron_temperature_from_spectral_width
     elif model == "thomson_relativistic_exact_flow_projection":
         solver = thomson_velocity_projection_relativistic_exact
+    elif model == "thomson_projected_evdf_poisson":
+        from tis.physics.shared.thomson_evdf_poisson import reconstruct_thomson_evdf_poisson
+        solver = reconstruct_thomson_evdf_poisson
+    elif model == "thomson_poisson_count_fit":
+        from tis.physics.shared.thomson_inference import fit_optical_thomson_poisson_counts
+        solver = fit_optical_thomson_poisson_counts
+    elif model in {"thomson_path_averaged_density", "thomson_channel_path_averaged_density"}:
+        solver = infer_thomson_path_averaged_density
     elif model == "thomson_projected_evdf":
         solver = reconstruct_thomson_evdf
     elif model == "thomson_projected_bi_kappa_evdf":
