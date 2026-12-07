@@ -6987,7 +6987,8 @@
         "tests/test_cts_full_em_gyrotropic_inverse.py::test_relativistic_gyrotropic_momentum_quadrature_normalizes_bigaussian_and_tabulated_vdfs",
         "tests/test_cts_full_em_gyrotropic_inverse.py::test_full_em_gyrotropic_registry_conditionals_match_the_declared_model_value",
         "tests/test_cts_full_em_gyrotropic_inverse.py::test_full_em_gyrotropic_electron_shape_inverse_calls_relativistic_forward",
-        "tests/test_cts_full_em_gyrotropic_inverse.py::test_relativistic_gyrotropic_cts_inverse_is_connected_to_dashboard_and_registries"
+        "tests/test_cts_full_em_gyrotropic_inverse.py::test_relativistic_gyrotropic_cts_inverse_is_connected_to_dashboard_and_registries",
+        "tests/test_cts_full_em_gyrotropic_inverse.py::test_relativistic_gyrotropic_pressure_recovers_shifted_bimaxwellian_thermal_moments"
       ],
       "input_data_level": "measured_calibrated_measurements_only",
       "raw_data_to_physics_semantics": "false means uncalibrated detector/raw acquisition values are not accepted; true calibrated_measurements_to_physics means calibrated measured spectra are mapped to physical inference. These flags describe different data levels and are not contradictory.",
