@@ -5823,7 +5823,7 @@
           "unit": "integer >=10",
           "required": false,
           "description": "Maximum nonlinear least-squares function evaluations.",
-          "required_when": "full_em_gyrotropic_population_shape"
+          "applies_when_model": "full_em_gyrotropic_population_shape"
         }
       ],
       "output_specs": [
