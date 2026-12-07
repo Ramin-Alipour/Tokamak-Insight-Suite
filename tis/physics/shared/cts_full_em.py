@@ -2288,7 +2288,6 @@ def fit_full_em_gyrotropic_population_shape(
     For a fast-ion population, density, mass and charge state must be supplied.
     """
     from .advanced_inference import fit_nonlinear_nonnegative_distribution
-    from .cts_relativistic import _momentum_grid
 
     if population_kind not in {"electron", "fast_ion"}:
         raise ValueError("population_kind must be 'electron' or 'fast_ion'")
@@ -2408,11 +2407,16 @@ def fit_full_em_gyrotropic_population_shape(
             (gamma - 1.0) * population_mass_kg * C**2 / E_CHARGE
         )
         mean_parallel_velocity = float(np.sum(probability * parallel_velocity))
+        mean_parallel_momentum = float(np.sum(probability * pa[None, :]))
         mean_kinetic_energy = float(np.sum(probability * kinetic_energy_eV))
-        # For a gyrotropic distribution P_perp is the pressure in either
-        # perpendicular direction; P_parallel is the pressure along B.
+        # Relativistic pressure is the central momentum-flux tensor in the
+        # population comoving frame: P_ij = n <(p_i-<p_i>)(v_j-<v_j>)>.
+        # Omitting the central subtraction would incorrectly count bulk-flow
+        # energy as random parallel pressure for an asymmetric fitted VDF.
         temperature_parallel_eV = float(np.sum(
-            probability * pa[None, :] * parallel_velocity
+            probability
+            * (pa[None, :] - mean_parallel_momentum)
+            * (parallel_velocity - mean_parallel_velocity)
         ) / E_CHARGE)
         temperature_perpendicular_eV = float(0.5 * np.sum(
             probability * pp[:, None] * perpendicular_velocity
