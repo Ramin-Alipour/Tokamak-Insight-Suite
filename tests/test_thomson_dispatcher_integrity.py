@@ -40,7 +40,6 @@ def test_dashboard_only_models_dispatch_to_their_physical_solvers(monkeypatch):
 
     inference = importlib.import_module("tis.physics.shared.thomson_inference")
     poisson_evdf = importlib.import_module("tis.physics.shared.thomson_evdf_poisson")
-    scattering = importlib.import_module("tis.products.thomson.physics.thomson_scattering")
 
     def marker(name):
         return lambda *args, **kwargs: {"solver": name, "args": args, "kwargs": kwargs}
@@ -53,7 +52,7 @@ def test_dashboard_only_models_dispatch_to_their_physical_solvers(monkeypatch):
                         marker("thomson_poisson_count_fit"))
     monkeypatch.setattr(poisson_evdf, "reconstruct_thomson_evdf_poisson",
                         marker("thomson_projected_evdf_poisson"))
-    monkeypatch.setattr(scattering, "infer_thomson_path_averaged_density",
+    monkeypatch.setattr(physics, "infer_thomson_path_averaged_density",
                         marker("thomson_channel_path_averaged_density"))
 
     routes = {
