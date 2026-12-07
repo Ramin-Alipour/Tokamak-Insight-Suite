@@ -117,6 +117,14 @@ def test_relativistic_gyrotropic_cts_inverse_is_connected_to_dashboard_and_regis
     assert "analyze_cts_spectrum_model(model='full_em_gyrotropic_vdf_shape'" in dashboard
     assert "population_relativistic_moments_identified" in dashboard
 
+    advanced_dashboard = (
+        root / "tis" / "ui" / "advanced_thomson_physics_page.py"
+    ).read_text(encoding="utf-8")
+    assert '"cts_full_em_gyrotropic_population_shape"' in advanced_dashboard
+    assert "population_relativistic_moments_identified" in advanced_dashboard
+    assert "central relativistic momentum-flux moment" in advanced_dashboard
+    assert "tis.products.thomson.api.run_advanced_physics" in advanced_dashboard
+
     formula = json.loads((root / "FORMULA_REGISTRY.json").read_text(encoding="utf-8"))
     packaged_formula = json.loads((root / "tis" / "data" / "FORMULA_REGISTRY.json").read_text(encoding="utf-8"))
     key = "cts_relativistic_gyrotropic_vdf_pressure_moments"
