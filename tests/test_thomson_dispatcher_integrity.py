@@ -76,3 +76,30 @@ def test_dashboard_only_models_dispatch_to_their_physical_solvers(monkeypatch):
         assert result["kwargs"] == {"marker": 17}
         assert result["public_physics_entrypoint"] == model
         assert result["automatic_model_substitution"] is False
+
+
+
+def test_full_em_fast_ion_shape_is_exposed_through_product_api_and_dashboard(monkeypatch):
+    from tis.products.thomson import api
+    from tis.products.thomson.physics import cts_full_physics
+    from tis.ui.advanced_thomson_physics_page import EXAMPLES, MODEL_LABELS
+
+    captured = {}
+
+    def dispatcher(model, *args, **kwargs):
+        captured["model"] = model
+        captured["args"] = args
+        captured["kwargs"] = kwargs
+        return {"solver": "full_em_gyrotropic_population_shape"}
+
+    monkeypatch.setattr(cts_full_physics, "run_advanced_thomson_physics", dispatcher)
+    result = api.fit_full_em_gyrotropic_population_shape(
+        [0.0, 1.0], [1.0, 1.1], population_kind="fast_ion"
+    )
+    assert result["solver"] == "full_em_gyrotropic_population_shape"
+    assert captured["model"] == "cts_full_em_gyrotropic_population_shape"
+    assert captured["args"] == ([0.0, 1.0], [1.0, 1.1])
+    assert captured["kwargs"] == {"population_kind": "fast_ion"}
+    assert "cts_full_em_gyrotropic_population_shape" in MODEL_LABELS
+    assert "cts_full_em_gyrotropic_population_shape" in EXAMPLES
+    assert EXAMPLES["cts_full_em_gyrotropic_population_shape"]["population_kind"] == "fast_ion"
