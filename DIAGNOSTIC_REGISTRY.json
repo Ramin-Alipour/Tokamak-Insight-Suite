@@ -5806,7 +5806,7 @@
         {
           "name": "electron_flow_projection_m_s",
           "unit": "m s^-1; fixed external projection",
-          "required": false,
+          "required": true,
           "description": "Must be explicitly zero for nonthermal electron shape fitting; required as an external bulk-flow input for fast-ion fitting.",
           "required_when_model": "full_em_gyrotropic_population_shape"
         },
@@ -6636,11 +6636,6 @@
           "name": "data_only_or_regularized_jacobian_rank",
           "unit": "integer",
           "description": "Data-only residual Jacobian rank; regularization rows are excluded from identifiability."
-        },
-        {
-          "name": "population_moment_status",
-          "unit": "text",
-          "description": "Identified or conditional-candidate moment status."
         }
       ],
       "assumptions": [
@@ -6915,7 +6910,10 @@
         "tests/test_cts_analysis.py::test_cts_3d_fast_ion_vector_flow_is_projected_onto_q_and_frequency_resolved_geometry",
         "tests/test_cts_analysis.py::test_full_em_fast_ion_shape_inverse_has_physical_softmax_contract",
         "tests/test_thomson_dispatcher_integrity.py::test_dashboard_only_models_dispatch_to_their_physical_solvers",
-        "tests/test_thomson_dispatcher_integrity.py::test_full_em_fast_ion_shape_is_exposed_through_product_api_and_dashboard"
+        "tests/test_thomson_dispatcher_integrity.py::test_full_em_fast_ion_shape_is_exposed_through_product_api_and_dashboard",
+        "tests/test_cts_analysis.py::test_relativistic_anisotropic_gyrotropic_fast_ion_response_and_shot_noise",
+        "tests/test_cts_analysis.py::test_full_em_cts_accepts_relativistic_anisotropic_fast_ion_population",
+        "tests/test_cts_analysis.py::test_relativistic_gyrotropic_three_wave_vertex_is_finite"
       ],
       "input_data_level": "measured_calibrated_measurements_only",
       "raw_data_to_physics_semantics": "false means uncalibrated detector/raw acquisition values are not accepted; true calibrated_measurements_to_physics means calibrated measured spectra are mapped to physical inference. These flags describe different data levels and are not contradictory.",
