@@ -55,19 +55,12 @@ def test_dashboard_only_models_dispatch_to_their_physical_solvers(monkeypatch):
     monkeypatch.setattr(physics, "infer_thomson_path_averaged_density",
                         marker("thomson_channel_path_averaged_density"))
 
-    monkeypatch.setattr(
-        importlib.import_module("tis.physics.shared.cts_full_em"),
-        "fit_full_em_gyrotropic_population_shape",
-        marker("cts_full_em_gyrotropic_population_shape"),
-    )
-
     routes = {
         "landau_fdt_full_em_spectrum": "landau_fdt_full_em_spectrum",
         "cts_multi_population_tabulated_evdf_landau": "cts_multi_population_tabulated_evdf_landau",
         "thomson_poisson_count_fit": "thomson_poisson_count_fit",
         "thomson_projected_evdf_poisson": "thomson_projected_evdf_poisson",
         "thomson_channel_path_averaged_density": "thomson_channel_path_averaged_density",
-        "cts_full_em_gyrotropic_population_shape": "cts_full_em_gyrotropic_population_shape",
     }
     for model, expected in routes.items():
         result = physics.run_advanced_thomson_physics(model, marker=17)
@@ -76,33 +69,6 @@ def test_dashboard_only_models_dispatch_to_their_physical_solvers(monkeypatch):
         assert result["kwargs"] == {"marker": 17}
         assert result["public_physics_entrypoint"] == model
         assert result["automatic_model_substitution"] is False
-
-
-
-def test_full_em_fast_ion_shape_is_exposed_through_product_api_and_dashboard(monkeypatch):
-    from tis.products.thomson import api
-    from tis.products.thomson.physics import cts_full_physics
-    from tis.ui.advanced_thomson_physics_page import EXAMPLES, MODEL_LABELS
-
-    captured = {}
-
-    def dispatcher(model, *args, **kwargs):
-        captured["model"] = model
-        captured["args"] = args
-        captured["kwargs"] = kwargs
-        return {"solver": "full_em_gyrotropic_population_shape"}
-
-    monkeypatch.setattr(cts_full_physics, "run_advanced_thomson_physics", dispatcher)
-    result = api.fit_full_em_gyrotropic_population_shape(
-        [0.0, 1.0], [1.0, 1.1], population_kind="fast_ion"
-    )
-    assert result["solver"] == "full_em_gyrotropic_population_shape"
-    assert captured["model"] == "cts_full_em_gyrotropic_population_shape"
-    assert captured["args"] == ([0.0, 1.0], [1.0, 1.1])
-    assert captured["kwargs"] == {"population_kind": "fast_ion"}
-    assert "cts_full_em_gyrotropic_population_shape" in MODEL_LABELS
-    assert "cts_full_em_gyrotropic_population_shape" in EXAMPLES
-    assert EXAMPLES["cts_full_em_gyrotropic_population_shape"]["population_kind"] == "fast_ion"
 
 
 
@@ -137,7 +103,7 @@ def test_analysis1_subanalysis_routes_are_closed_across_registry_api_and_dashboa
     assert callable(api.fit_gyrotropic)
     assert callable(api.fit_temperature_tensor)
     assert callable(api.reconstruct_joint_spatial_spectra)
-    assert callable(api.fit_full_em_gyrotropic_population_shape)
+    assert callable(api.analyze_cts)
     required_dashboard_models = {
         "thomson_poisson_count_fit",
         "thomson_joint_spatial_spectra",
@@ -145,7 +111,9 @@ def test_analysis1_subanalysis_routes_are_closed_across_registry_api_and_dashboa
         "thomson_full_temperature_tensor_spectral_fit",
         "cts_electrostatic_measured_spectrum_inference",
         "cts_full_em_spatial_profiles",
-        "cts_full_em_gyrotropic_population_shape",
     }
     assert required_dashboard_models <= set(MODEL_LABELS)
     assert required_dashboard_models <= ADVANCED_THOMSON_PHYSICS_MODELS
+    app_source = (Path(__file__).resolve().parents[1] / "app.py").read_text(encoding="utf-8")
+    assert "'full_em_gyrotropic_vdf_shape'" in app_source
+    assert "analyze_cts_spectrum_model(model='full_em_gyrotropic_vdf_shape'" in app_source
