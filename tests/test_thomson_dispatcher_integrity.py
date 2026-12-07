@@ -110,6 +110,8 @@ def test_analysis1_subanalysis_routes_are_closed_across_registry_api_and_dashboa
     assert callable(api.fit_gyrotropic)
     assert callable(api.fit_temperature_tensor)
     assert callable(api.reconstruct_joint_spatial_spectra)
+    from tis.products.thomson import reconstruct_joint_spatial_spectra
+    assert callable(reconstruct_joint_spatial_spectra)
     assert callable(api.analyze_cts)
     required_dashboard_models = {
         "thomson_poisson_count_fit",
