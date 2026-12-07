@@ -330,3 +330,15 @@ def reconstruct_joint_spatial_spectra(*args: Any, **kwargs: Any) -> Any:
     """
     from .physics.thomson_workflow import reconstruct_thomson_joint_spatial_spectra
     return reconstruct_thomson_joint_spatial_spectra(*args, **kwargs)
+
+
+
+def fit_full_em_gyrotropic_population_shape(*args: Any, **kwargs: Any) -> Any:
+    """Infer a relativistic gyrotropic electron or fast-ion VDF shape with Full-EM CTS.
+
+    Bulk plasma state, geometry, composition, mode polarizations, population
+    density and measured receiver response remain fixed external inputs. The
+    solver repeatedly evaluates the complete relativistic Full-EM forward model;
+    it does not fit bulk density/temperature or infer a free population density.
+    """
+    return run_advanced_physics("cts_full_em_gyrotropic_population_shape", *args, **kwargs)
