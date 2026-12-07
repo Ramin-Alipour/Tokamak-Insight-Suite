@@ -86,6 +86,7 @@ MODEL_LABELS = {
     "cts_multi_ion_flow_inference": "CTS — conditional inference of independent ion-species flow projections",
     "cts_electrostatic_measured_spectrum_inference": "CTS — measured-spectrum electrostatic inversion with thermal and tabulated fast-ion populations",
     "cts_full_em_spatial_profiles": "CTS — spatially varying magnetized Full-EM inference from frequency-resolved scattering-volume geometry",
+    "cts_full_em_gyrotropic_population_shape": "CTS — Full-EM relativistic gyrotropic fast-ion / electron VDF shape inversion",
     "thomson_projected_evdf": "Optical Thomson — response-aware 1-D projected electron velocity distribution inversion",
     "thomson_relativistic_exact_flow_projection": "Optical Thomson — exact relativistic Doppler inversion of a single q-parallel flow projection",
     "thomson_relativistic_projected_evdf": "Optical Thomson — relativistic projected EVDF (Thomson or Compton/Klein–Nishina)",
