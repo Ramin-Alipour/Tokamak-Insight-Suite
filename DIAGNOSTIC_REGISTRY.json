@@ -5872,7 +5872,7 @@
           "unit": "integer >=10",
           "required": false,
           "description": "Maximum nonlinear least-squares function evaluations.",
-          "applies_when_model": "cts_full_em_gyrotropic_vdf_shape"
+          "applies_when_model": "full_em_gyrotropic_vdf_shape"
         }
       ],
       "output_specs": [
