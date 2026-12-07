@@ -833,7 +833,6 @@ ADVANCED_THOMSON_PHYSICS_MODELS = frozenset({
     "cts_multi_ion_flow_inference",
     "cts_electrostatic_measured_spectrum_inference",
     "cts_full_em_spatial_profiles",
-    "cts_full_em_gyrotropic_population_shape",
     "thomson_projected_evdf",
     "thomson_projected_bi_kappa_evdf",
     "thomson_temperature_from_spectral_width",
@@ -1013,9 +1012,6 @@ def run_advanced_thomson_physics(model, *args, **kwargs):
         solver = collective_multi_population_tabulated_electron_spectral_density
     elif model == "cts_non_gyrotropic_gaussian_tensor_spectrum":
         solver = collective_non_gyrotropic_gaussian_electron_spectrum
-    elif model == "cts_full_em_gyrotropic_population_shape":
-        from tis.physics.shared.cts_full_em import fit_full_em_gyrotropic_population_shape
-        solver = fit_full_em_gyrotropic_population_shape
     elif model == "cts_full_em_spatial_profiles":
         solver = analyze_full_em_cts_spatial_profiles
     elif model == "cts_electrostatic_measured_spectrum_inference":
