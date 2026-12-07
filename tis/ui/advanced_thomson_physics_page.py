@@ -1469,9 +1469,48 @@ def render_advanced_thomson_physics_page(st) -> None:
                     )
                 elif model == "cts_full_em_spatial_profiles":
                     result = fit_full_em_cts_spatial_profiles(**config)
+                elif model == "cts_full_em_gyrotropic_population_shape":
+                    result = dict(run_advanced_physics(model, **config))
+                    result["dashboard_execution_path"] = (
+                        "tis.ui.advanced_thomson_physics_page -> "
+                        "tis.products.thomson.api.run_advanced_physics -> "
+                        "tis.products.thomson.physics.cts_full_physics -> "
+                        "tis.physics.shared.cts_full_em.fit_full_em_gyrotropic_population_shape"
+                    )
                 else:
                     result = run_advanced_physics(model, **config)
             safe = json_safe(result)
+            if model == "cts_full_em_gyrotropic_population_shape" and isinstance(result, Mapping):
+                identified = result.get("population_relativistic_moments_identified")
+                candidate = result.get("population_relativistic_moments_candidate")
+                moments = identified if identified is not None else (candidate or {})
+                st.subheader("CTS Full-EM — relativistic gyrotropic population moments")
+                st.latex(
+                    r" d^3p=2\\pi p_\\perp dp_\\perp dp_\\parallel,\\quad "
+                    r"\\gamma=\\sqrt{1+\\frac{p_\\perp^2+p_\\parallel^2}{m^2c^2}},\\quad "
+                    r"T_\\parallel=\\frac{\\langle(p_\\parallel-\\langle p_\\parallel\\rangle)"
+                    r"(v_\\parallel-\\langle v_\\parallel\\rangle)\\rangle}{e},\\quad "
+                    r"T_\\perp=\\frac{\\langle p_\\perp v_\\perp\\rangle}{2e}"
+                )
+                st.write({
+                    "population_kind": result.get("population_kind"),
+                    "moment_status": result.get("population_relativistic_moment_status"),
+                    "mean_parallel_velocity_m_s": moments.get("mean_parallel_velocity_m_s"),
+                    "mean_kinetic_energy_eV": moments.get("mean_kinetic_energy_eV"),
+                    "parallel_pressure_temperature_eV": moments.get("parallel_pressure_temperature_eV"),
+                    "perpendicular_pressure_temperature_eV": moments.get("perpendicular_pressure_temperature_eV"),
+                    "pressure_anisotropy_Tperp_over_Tparallel": moments.get("pressure_anisotropy_Tperp_over_Tparallel"),
+                    "data_only_jacobian_rank": result.get("data_only_jacobian_rank"),
+                    "covariance_method": result.get("covariance_method"),
+                    "dashboard_execution_path": result.get("dashboard_execution_path"),
+                })
+                st.caption(
+                    "Identified moments are shown only when the data-only spectral Jacobian identifies the VDF. "
+                    "Otherwise, the displayed values are explicitly conditional moments of the regularized candidate. "
+                    "Parallel pressure uses the central relativistic momentum-flux moment, so bulk-flow energy is not "
+                    "misreported as random pressure. Results remain conditional on the supplied momentum grid, "
+                    "regularization, magnetic field, geometry and fixed bulk plasma inputs."
+                )
             if model == "thomson_poisson_count_fit" and isinstance(result, Mapping):
                 st.subheader("Optical Thomson — Poisson count-space inference")
                 st.latex(r"T_e=\frac{m_e c^2}{e}\left[\frac{\sigma_\lambda}{\lambda_0\,2\sin(\theta/2)}\right]^2,\qquad I_{ab}=\sum_i\frac{1}{\mu_i}\frac{\partial\mu_i}{\partial p_a}\frac{\partial\mu_i}{\partial p_b}")
