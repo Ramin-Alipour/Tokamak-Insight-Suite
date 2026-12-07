@@ -11168,7 +11168,8 @@
       "uncertainty_model": "These moments inherit the VDF inverse's conditional identifiability and uncertainty status. No moment uncertainty is claimed from a regularized candidate alone.",
       "test_links": [
         "tests/test_cts_full_em_gyrotropic_inverse.py::test_full_em_gyrotropic_electron_shape_inverse_calls_relativistic_forward",
-        "tests/test_cts_full_em_gyrotropic_inverse.py::test_relativistic_gyrotropic_momentum_quadrature_normalizes_bigaussian_and_tabulated_vdfs"
+        "tests/test_cts_full_em_gyrotropic_inverse.py::test_relativistic_gyrotropic_momentum_quadrature_normalizes_bigaussian_and_tabulated_vdfs",
+        "tests/test_cts_full_em_gyrotropic_inverse.py::test_relativistic_gyrotropic_pressure_recovers_shifted_bimaxwellian_thermal_moments"
       ],
       "note": "Pressure temperatures are momentum-flux moments, not temperatures inferred from a Maxwellian fit. For a gyrotropic distribution T_perpendicular is the pressure in either perpendicular direction.",
       "raw_data_to_physics": false,
@@ -11199,7 +11200,8 @@
       "implementation_link_status": "mapped",
       "test_links": [
         "tests/test_cts_full_em_gyrotropic_inverse.py::test_full_em_gyrotropic_electron_shape_inverse_calls_relativistic_forward",
-        "tests/test_cts_full_em_gyrotropic_inverse.py::test_relativistic_gyrotropic_momentum_quadrature_normalizes_bigaussian_and_tabulated_vdfs"
+        "tests/test_cts_full_em_gyrotropic_inverse.py::test_relativistic_gyrotropic_momentum_quadrature_normalizes_bigaussian_and_tabulated_vdfs",
+        "tests/test_cts_full_em_gyrotropic_inverse.py::test_relativistic_gyrotropic_pressure_recovers_shifted_bimaxwellian_thermal_moments"
       ]
     }
   },
