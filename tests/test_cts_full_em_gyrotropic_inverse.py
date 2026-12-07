@@ -11,7 +11,13 @@ def test_full_em_gyrotropic_electron_shape_inverse_calls_relativistic_forward(mo
     n_voxel = p_perp.size*p_parallel.size
     frequency = np.linspace(-2e9, 2e9, 24)
     kernel = rng.uniform(0.1, 1.0, size=(frequency.size, n_voxel))
-    weights = 2*np.pi*p_perp[:,None]*np.gradient(p_perp)[:,None]*np.gradient(p_parallel)[None,:]
+    def cell_widths(axis):
+        edges = np.empty(axis.size + 1)
+        edges[1:-1] = 0.5 * (axis[:-1] + axis[1:])
+        edges[0] = axis[0] - 0.5 * (axis[1] - axis[0])
+        edges[-1] = axis[-1] + 0.5 * (axis[-1] - axis[-2])
+        return np.diff(edges)
+    weights = 2*np.pi*p_perp[:,None]*cell_widths(p_perp)[:,None]*cell_widths(p_parallel)[None,:]
     truth = np.arange(1, n_voxel+1, dtype=float).reshape(4,4)
     truth /= np.sum(truth*weights)
     measured = 250.0*(kernel@truth.ravel()) + 0.03
@@ -117,3 +123,77 @@ def test_relativistic_gyrotropic_cts_inverse_is_connected_to_dashboard_and_regis
         "population_relativistic_moments_identified",
         "population_relativistic_moment_status",
     } <= output_names
+
+
+
+def test_relativistic_gyrotropic_momentum_quadrature_normalizes_bigaussian_and_tabulated_vdfs():
+    from tis.physics.shared.cts_relativistic import (
+        E_CHARGE as REL_E_CHARGE,
+        ME as REL_ME,
+        _momentum_grid,
+    )
+
+    bigaussian = {
+        "kind": "relativistic_bigaussian",
+        "temperature_perpendicular_eV": 2.0e4,
+        "temperature_parallel_eV": 5.0e4,
+    }
+    _, _, f_bi, _, _, w_bi = _momentum_grid(bigaussian, REL_ME, 16)
+    assert np.isclose(np.sum(w_bi * f_bi), 1.0, rtol=2e-12, atol=2e-12)
+    assert np.all(w_bi > 0.0)
+
+    p_perp = np.array([0.0, 0.7, 1.9, 4.2]) * 1.0e-21
+    p_parallel = np.array([-3.0, -0.8, 1.1, 3.7]) * 1.0e-21
+    raw = np.exp(
+        -0.5 * (
+            (p_perp[:, None] / 1.4e-21) ** 2
+            + (p_parallel[None, :] / 1.8e-21) ** 2
+        )
+    )
+    tabulated = {
+        "kind": "tabulated_gyrotropic",
+        "p_perpendicular_kg_m_s": p_perp,
+        "p_parallel_kg_m_s": p_parallel,
+        "distribution_kg_m_s_inverse3": raw,
+    }
+    pp, pa, f_tab, _, _, w_tab = _momentum_grid(tabulated, REL_ME, 8)
+
+    def widths(axis):
+        edges = np.empty(axis.size + 1)
+        edges[1:-1] = 0.5 * (axis[:-1] + axis[1:])
+        edges[0] = axis[0] - 0.5 * (axis[1] - axis[0])
+        edges[-1] = axis[-1] + 0.5 * (axis[-1] - axis[-2])
+        return np.diff(edges)
+
+    expected_weights = (
+        2.0 * np.pi * pp
+        * widths(p_perp)[:, None]
+        * widths(p_parallel)[None, :]
+    )
+    np.testing.assert_allclose(w_tab, expected_weights, rtol=2e-14, atol=0.0)
+    assert np.isclose(np.sum(w_tab * f_tab), 1.0, rtol=2e-14, atol=2e-14)
+
+
+def test_full_em_gyrotropic_registry_conditionals_match_the_declared_model_value():
+    from pathlib import Path
+    import json
+
+    root = Path(__file__).resolve().parents[1]
+    diagnostics = json.loads(
+        (root / "DIAGNOSTIC_REGISTRY.json").read_text(encoding="utf-8")
+    )
+    cts = next(
+        item for item in diagnostics
+        if item["diagnostic"] == "Collective Thomson / coherent scattering (CTS)"
+    )
+    contract = cts["execution_contract"]
+    model_spec = next(item for item in contract["input_specs"] if item["name"] == "model")
+    model_value = "full_em_gyrotropic_vdf_shape"
+    assert model_value in model_spec["unit"]
+    for item in contract["input_specs"]:
+        condition = item.get("required_when") or item.get("applies_when_model")
+        if condition and "full_em_gyrotropic_population_shape" in condition:
+            assert False, f"{item['name']} references a model value not accepted by the model input"
+    for item in contract["output_specs"]:
+        if item.get("available_when_model") == "full_em_gyrotropic_population_shape":
+            assert False, f"{item['name']} references a model value not accepted by the model input"
