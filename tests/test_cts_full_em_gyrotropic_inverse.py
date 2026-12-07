@@ -206,7 +206,7 @@ def test_full_em_gyrotropic_registry_conditionals_match_the_declared_model_value
     )
     contract = cts["execution_contract"]
     model_spec = next(item for item in contract["input_specs"] if item["name"] == "model")
-    declared_models = model_spec["unit"].split(";")[0]
+    declared_models = model_spec["unit"].split(";")[0].replace(" or ", ", ")
     model_values = {value.strip() for value in declared_models.split(",")}
     model_value = "full_em_gyrotropic_vdf_shape"
     assert model_value in model_values
@@ -223,7 +223,7 @@ def test_full_em_gyrotropic_registry_conditionals_match_the_declared_model_value
                 assert selected_model.strip() in model_values, (
                     f"{item['name']} applies to undeclared model selector {selected_model}"
                 )
-    for item in contract["execution_contract"]["output_specs"] if "execution_contract" in contract else contract["output_specs"]:
+    for item in contract["output_specs"]:
         selected_model = item.get("available_when_model")
         if selected_model is not None:
             assert selected_model in model_values, (
