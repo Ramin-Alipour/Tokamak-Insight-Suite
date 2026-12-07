@@ -5435,7 +5435,7 @@
           "applies_when_model": "electrostatic or full_em_gyrotropic_vdf_shape",
           "required_when": {
             "model": [
-              "cts_full_em_gyrotropic_population_shape"
+              "full_em_gyrotropic_vdf_shape"
             ]
           },
           "description": "Positive explicit Tikhonov strength for regularized tabulated electrostatic fast-ion VDF inversion or Full-EM gyrotropic population-shape inversion."
@@ -5766,7 +5766,7 @@
           "description": "Select the nonthermal gyrotropic population whose momentum-space shape is inferred.",
           "required_when": {
             "model": [
-              "cts_full_em_gyrotropic_population_shape"
+              "full_em_gyrotropic_vdf_shape"
             ]
           }
         },
@@ -5777,7 +5777,7 @@
           "description": "Strictly positive increasing perpendicular momentum grid; integrated using midpoint-edge finite-volume weights in d^3p=2*pi*p_perp dp_perp dp_parallel.",
           "required_when": {
             "model": [
-              "cts_full_em_gyrotropic_population_shape"
+              "full_em_gyrotropic_vdf_shape"
             ]
           }
         },
@@ -5788,7 +5788,7 @@
           "description": "Increasing parallel momentum grid; integrated using midpoint-edge finite-volume weights in d^3p=2*pi*p_perp dp_perp dp_parallel.",
           "required_when": {
             "model": [
-              "cts_full_em_gyrotropic_population_shape"
+              "full_em_gyrotropic_vdf_shape"
             ]
           }
         },
@@ -5799,7 +5799,7 @@
           "description": "Initial gyrotropic momentum-space density; normalized internally with the cylindrical momentum-space measure.",
           "required_when": {
             "model": [
-              "cts_full_em_gyrotropic_population_shape"
+              "full_em_gyrotropic_vdf_shape"
             ]
           }
         },
@@ -5810,7 +5810,7 @@
           "description": "Explicit physical-space regularizer; its rows do not contribute to data-only identifiability.",
           "required_when": {
             "model": [
-              "cts_full_em_gyrotropic_population_shape"
+              "full_em_gyrotropic_vdf_shape"
             ]
           }
         },
@@ -5821,7 +5821,7 @@
           "description": "Required for fast-ion shape inversion; not inferred by this route.",
           "required_when": {
             "model": [
-              "cts_full_em_gyrotropic_population_shape"
+              "full_em_gyrotropic_vdf_shape"
             ],
             "population_kind": [
               "fast_ion"
@@ -5835,7 +5835,7 @@
           "description": "Required for fast-ion shape inversion.",
           "required_when": {
             "model": [
-              "cts_full_em_gyrotropic_population_shape"
+              "full_em_gyrotropic_vdf_shape"
             ],
             "population_kind": [
               "fast_ion"
@@ -5849,7 +5849,7 @@
           "description": "Required for fast-ion shape inversion.",
           "required_when": {
             "model": [
-              "cts_full_em_gyrotropic_population_shape"
+              "full_em_gyrotropic_vdf_shape"
             ],
             "population_kind": [
               "fast_ion"
@@ -5863,7 +5863,7 @@
           "description": "Must be explicitly zero for nonthermal electron shape fitting; required as an external bulk-flow input for fast-ion fitting.",
           "required_when": {
             "model": [
-              "cts_full_em_gyrotropic_population_shape"
+              "full_em_gyrotropic_vdf_shape"
             ]
           }
         },
@@ -5872,7 +5872,7 @@
           "unit": "integer >=10",
           "required": false,
           "description": "Maximum nonlinear least-squares function evaluations.",
-          "applies_when_model": "cts_full_em_gyrotropic_vdf_shape"
+          "applies_when_model": "full_em_gyrotropic_vdf_shape"
         }
       ],
       "output_specs": [
@@ -6677,22 +6677,26 @@
         {
           "name": "distribution_kg_m_s_inverse3",
           "unit": "n_p_perp x n_p_parallel",
-          "description": "Primary normalized gyrotropic distribution; withheld when data-only Jacobian is rank deficient or ill-conditioned."
+          "description": "Primary normalized gyrotropic distribution; withheld when data-only Jacobian is rank deficient or ill-conditioned.",
+          "available_when_model": "full_em_gyrotropic_vdf_shape"
         },
         {
           "name": "regularized_candidate_distribution_kg_m_s_inverse3",
           "unit": "n_p_perp x n_p_parallel",
-          "description": "Non-negative normalized regularized candidate, reported separately from an identified distribution."
+          "description": "Non-negative normalized regularized candidate, reported separately from an identified distribution.",
+          "available_when_model": "full_em_gyrotropic_vdf_shape"
         },
         {
           "name": "distribution_covariance",
           "unit": "(n_p_perp*n_p_parallel)^2",
-          "description": "Conditional local frequentist covariance of the identified distribution; withheld when not identifiable."
+          "description": "Conditional local frequentist covariance of the identified distribution; withheld when not identifiable.",
+          "available_when_model": "full_em_gyrotropic_vdf_shape"
         },
         {
           "name": "data_only_or_regularized_jacobian_rank",
           "unit": "integer",
-          "description": "Data-only residual Jacobian rank; regularization rows are excluded from identifiability."
+          "description": "Data-only residual Jacobian rank; regularization rows are excluded from identifiability.",
+          "available_when_model": "full_em_gyrotropic_vdf_shape"
         },
         {
           "name": "covariance_method",
@@ -6721,7 +6725,7 @@
         "Validate calibrated frequency-shift and spectrum arrays, positive probe frequency, scattering geometry and normalized instrument response.",
         "Convolve the physical spectrum with the supplied frequency-response matrix in frequency-bin-integrated space."
       ],
-      "algorithm": "The explicit dispatcher selects the unmagnetized electrostatic longitudinal or magnetized full-electromagnetic physical family. The Full-EM family exposes a bulk single-volume inverse, a spatially varying node-profile inverse, and a separate fixed-bulk gyrotropic VDF-shape inverse. These inference modes are explicit and do not automatically substitute physical models. For electrostatic_kappa, optional electron_populations defines a normalized mixture: χ_e=Σ_j χ_e,j with ω_pe,j²=η_j n_e e²/(ε₀m_e); the electron source term is Σ_j η_j f_j. Each f_j is a finite-variance projected Kappa distribution with its own temperature ratio, Kappa index and projected flow. The explicit cts_full_em_gyrotropic_population_shape inverse fits a normalized relativistic gyrotropic momentum-space distribution by repeated complete Full-EM forward evaluations. It uses d^3p=2*pi*p_perp dp_perp dp_parallel, a softmax mass parameterization for non-negativity and exact normalization, and an explicit regularization matrix. The data-only Jacobian rank and condition number gate primary distribution/covariance reporting; regularization cannot create identifiability. Bulk plasma, magnetic field, geometry, composition, mode polarizations, population density and receiver response are fixed external inputs. The p-space optimizer normalization, relativistic Vlasov forward response and reported moments share midpoint-edge finite-volume quadrature weights; pressure temperatures use the central relativistic momentum-flux tensor, not uncentered bulk-plus-thermal moments.",
+      "algorithm": "The explicit dispatcher selects the unmagnetized electrostatic longitudinal or magnetized full-electromagnetic physical family. The Full-EM family exposes a bulk single-volume inverse, a spatially varying node-profile inverse, and a separate fixed-bulk gyrotropic VDF-shape inverse. These inference modes are explicit and do not automatically substitute physical models. For electrostatic_kappa, optional electron_populations defines a normalized mixture: χ_e=Σ_j χ_e,j with ω_pe,j²=η_j n_e e²/(ε₀m_e); the electron source term is Σ_j η_j f_j. Each f_j is a finite-variance projected Kappa distribution with its own temperature ratio, Kappa index and projected flow. The explicit full_em_gyrotropic_vdf_shape inverse fits a normalized relativistic gyrotropic momentum-space distribution by repeated complete Full-EM forward evaluations. It uses d^3p=2*pi*p_perp dp_perp dp_parallel, a softmax mass parameterization for non-negativity and exact normalization, and an explicit regularization matrix. The data-only Jacobian rank and condition number gate primary distribution/covariance reporting; regularization cannot create identifiability. Bulk plasma, magnetic field, geometry, composition, mode polarizations, population density and receiver response are fixed external inputs. The p-space optimizer normalization, relativistic Vlasov forward response and reported moments share midpoint-edge finite-volume quadrature weights; pressure temperatures use the central relativistic momentum-flux tensor, not uncentered bulk-plus-thermal moments.",
       "uncertainty_model": "Electrostatic CTS: local Jacobian covariance with optional full spectral covariance whitening; supplied response-matrix and supported probe-frequency, scalar scattering-angle, electron-flow and ion-fraction uncertainties are propagated by Monte Carlo refits. Full-electromagnetic CTS: local Jacobian covariance from supplied signal uncertainty or spectral covariance when available; without either, unweighted least squares is used and covariance is residual-variance-scaled, not measurement-noise-calibrated; supplied measured response-matrix uncertainty is propagated by Monte Carlo refitting; full external magnetic-field, geometry, polarization, ray and equilibrium covariance is not yet propagated. Excess reduced chi-square is reported as a separate model-discrepancy covariance component. Inferred tabulated fast-ion VDF logit covariance is transformed to VDF-node covariance. Electrostatic CTS additionally accepts an explicitly ordered positive-semidefinite joint external_parameter_covariance over probe frequency, scalar scattering angle and individual ion fractions; correlated draws are propagated together by Monte Carlo refits. Full-EM CTS additionally propagates a supplied measured response-matrix uncertainty by column-renormalized Monte Carlo perturbation and repeated full inversion. Full-EM additionally accepts a joint positive-semidefinite covariance over explicitly ordered local magnetic-field, incident/scattered direction and complex polarization components and propagates it by Monte Carlo refitting. This route is unavailable for frequency-resolved ray/equilibrium geometry. Covariance contributions from separate response and local-external sources are added separately; cross-source covariance is not inferred. Full-forward ray/equilibrium/beam uncertainty is available through a separate API sampler that reruns the geometry-dependent spectral inversion for each realization; cross-source covariance is not inferred. Full-EM physical free-free/LTE-ECE background can be calculated from explicit path profiles and mode-resolved ECE absorption; its optional receiver-grid covariance is added independently to the GLS discrepancy covariance, without inferred cross-covariance. For the optional electrostatic_kappa electron_populations mixture, population fractions, temperature ratios, Kappa indices and projected flows are fixed external inputs. Their covariance is not currently propagated; reported fitted covariance covers only the fitted reference density, reference temperature and global Kappa parameter, conditional on those fixed population inputs. For the Full-EM gyrotropic population-shape inverse, the conditional frequentist sampling covariance is propagated through the softmax normalization Jacobian using the Tikhonov sandwich H^-1 J_data^T J_data H^-1. The regularizer contributes to H but is not treated as independent measurement information; when no noise covariance is supplied, residual variance is estimated from data residuals only after accounting for the fitted shape and profiled amplitude/offset.",
       "limitations": [
         "The relativistic kinetic vertex is local and homogeneous; it does not include spatially varying relativistic kinetic response, finite-orbit-width effects, collisions, nonlinear equilibrium evolution or mode conversion.",
@@ -6760,8 +6764,7 @@
         "tokamak_analysis.cts_geometry_uncertainty.propagate_full_em_cts_ray_geometry_uncertainty",
         "tokamak_analysis.cts_spatial_inference.analyze_full_em_cts_spatial_profiles",
         "tokamak_analysis.cts_analysis._frequency_dependent_scattering_wave_number",
-        "tokamak_analysis.cts_full_em.fit_full_em_gyrotropic_population_shape",
-        "tis.products.thomson.api.fit_full_em_gyrotropic_population_shape"
+        "tokamak_analysis.cts_full_em.fit_full_em_gyrotropic_population_shape"
       ],
       "raw_data_to_physics": false,
       "note": "Registered CTS subanalysis under primary Analysis 1; its two CTS models are separate from the three optical Thomson models and are never substituted automatically.",
@@ -6973,9 +6976,7 @@
         "tests/test_cts_analysis.py::test_cts_3d_fast_ion_projection_recovers_direct_q_parallel_second_moment",
         "tests/test_cts_analysis.py::test_cts_3d_fast_ion_formula_and_dashboard_are_connected",
         "tests/test_cts_analysis.py::test_cts_3d_fast_ion_vector_flow_is_projected_onto_q_and_frequency_resolved_geometry",
-        "tests/test_cts_analysis.py::test_full_em_fast_ion_shape_inverse_has_physical_softmax_contract",
         "tests/test_thomson_dispatcher_integrity.py::test_dashboard_only_models_dispatch_to_their_physical_solvers",
-        "tests/test_thomson_dispatcher_integrity.py::test_full_em_fast_ion_shape_is_exposed_through_product_api_and_dashboard",
         "tests/test_cts_analysis.py::test_relativistic_anisotropic_gyrotropic_fast_ion_response_and_shot_noise",
         "tests/test_cts_analysis.py::test_full_em_cts_accepts_relativistic_anisotropic_fast_ion_population",
         "tests/test_cts_analysis.py::test_relativistic_gyrotropic_three_wave_vertex_is_finite",
@@ -6983,7 +6984,9 @@
         "tests/test_advanced_inference.py::test_tikhonov_distribution_covariance_uses_data_only_sandwich_meat",
         "tests/test_advanced_inference.py::test_nonlinear_nonnegative_distribution_reports_frequentist_regularized_covariance",
         "tests/test_cts_full_em_gyrotropic_inverse.py::test_relativistic_gyrotropic_momentum_quadrature_normalizes_bigaussian_and_tabulated_vdfs",
-        "tests/test_cts_full_em_gyrotropic_inverse.py::test_full_em_gyrotropic_registry_conditionals_match_the_declared_model_value"
+        "tests/test_cts_full_em_gyrotropic_inverse.py::test_full_em_gyrotropic_registry_conditionals_match_the_declared_model_value",
+        "tests/test_cts_full_em_gyrotropic_inverse.py::test_full_em_gyrotropic_electron_shape_inverse_calls_relativistic_forward",
+        "tests/test_cts_full_em_gyrotropic_inverse.py::test_relativistic_gyrotropic_cts_inverse_is_connected_to_dashboard_and_registries"
       ],
       "input_data_level": "measured_calibrated_measurements_only",
       "raw_data_to_physics_semantics": "false means uncalibrated detector/raw acquisition values are not accepted; true calibrated_measurements_to_physics means calibrated measured spectra are mapped to physical inference. These flags describe different data levels and are not contradictory.",
@@ -7069,7 +7072,8 @@
           ],
           "identifiability": "Eigenvector branches are trackable by polarization continuity away from degeneracies; at a degenerate subspace individual eigenvectors are not uniquely identifiable."
         }
-      ]
+      ],
+      "implementation_status": "Both CTS physical branches are callable under primary Analysis 1 through the explicit analyze_cts_spectrum_model dispatcher. Full-EM spectrum inversion fits scalar electron- and species-resolved ion-flow projections along the scattering wavevector; optional projection values are optimizer seeds, not 3-D flow vectors. The standard bulk-parameter optimizer does not infer an arbitrary relativistic electron VDF; a separate nonlinear tabulated gyrotropic VDF-shape inverse is available conditional on fixed bulk parameters, geometry, response and population density. Explicit stationary/drifted Maxwell-Juttner, bi-Gaussian and tabulated gyrotropic distributions are supported by the forward kinetic solver. Fast-ion distributions supplied to inversion remain fixed external inputs. Full-EM inversion additionally supports joint Monte Carlo propagation of explicitly supplied local magnetic-field, incident/scattered direction and complex polarization covariance for local (non-ray-resolved) geometry. Frequency-resolved ray/equilibrium/beam covariance and cross-covariance between distinct external covariance sources remain unsupported and are reported as such. Full-EM measured-spectrum inversion now accepts an independent additive model_discrepancy_covariance and combines it with supplied measurement covariance before GLS; discrepancy-only weighting is explicitly labelled, and singular total covariance is rejected without silent regularization. Spatially varying Full-EM profile inversion is available through the dedicated spatial-profile mode; it uses node-wise local Full-EM kinetic evaluations and reports identifiability-conditioned profile covariance. Full-EM relativistic electron propagation includes a Lorentz-boosted drifted Maxwell-Juttner equilibrium with chain-rule momentum derivatives; drift is encoded in the VDF, not as a second frequency shift. Optional Full-EM thermal-species collision corrections now compute species-resolved Spitzer electron-ion and ion-ion/electron-ion rates from an explicitly supplied Coulomb logarithm and add those rates to the magnetized Maxwellian resonance denominators using a declared non-conserving Krook approximation; it is not a full Landau collision operator. Electrostatic CTS now accepts an externally supplied finite-volume 3-D fast-ion EVDF, projects it conservatively onto each geometry-specific scattering-vector direction, and fits only its population fraction; this forward/inference route does not claim recovery of an unknown 3-D fast-ion shape. The geometry-specific projected marginal is exposed in the CTS result and rendered in the primary Dashboard for the single-geometry path. An optional independent fast-ion bulk-flow vector is projected onto each geometry-specific q direction; frequency-resolved 3-D geometry requires this vector rather than reusing a scalar Doppler shift. The primary analyze_cts_spectrum_model route exposes model='full_em_gyrotropic_vdf_shape' through the product API and the main Dashboard; the inverse remains conditional on fixed bulk state, geometry, receiver response and fast-ion population density."
     },
     "scientific_references": [
       {
