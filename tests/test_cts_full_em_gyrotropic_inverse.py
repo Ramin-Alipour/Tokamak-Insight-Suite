@@ -76,19 +76,25 @@ def test_full_em_gyrotropic_electron_shape_inverse_calls_relativistic_forward(mo
     velocity_perpendicular = p_perp[:, None] / (gamma*ME)
     kinetic_energy_eV = (gamma - 1.0)*ME*C**2/E_CHARGE
     expected_energy = float(np.sum(candidate*weights*kinetic_energy_eV))
-    mean_parallel_momentum = float(np.sum(candidate * weights * p_parallel[None, :]))
     mean_parallel_velocity = float(np.sum(candidate * weights * velocity_parallel))
-    expected_t_parallel = float(np.sum(
-        candidate * weights
-        * (p_parallel[None, :] - mean_parallel_momentum)
-        * (velocity_parallel - mean_parallel_velocity)
-    ) / E_CHARGE)
-    uncentered_t_parallel = float(
-        np.sum(candidate * weights * p_parallel[None, :] * velocity_parallel) / E_CHARGE
+    beta_eckart = mean_parallel_velocity / C
+    gamma_eckart = 1.0 / np.sqrt(1.0 - beta_eckart**2)
+    energy_density_per_particle = float(np.sum(candidate * weights * gamma * ME * C**2))
+    momentum_energy_flux_per_particle = float(C * np.sum(candidate * weights * p_parallel[None, :]))
+    parallel_stress_per_particle = float(
+        np.sum(candidate * weights * p_parallel[None, :] * velocity_parallel)
     )
+    particle_frame_density_ratio = np.sqrt(1.0 - beta_eckart**2)
+    expected_t_parallel = gamma_eckart**2 * (
+        parallel_stress_per_particle
+        - 2.0 * beta_eckart * momentum_energy_flux_per_particle
+        + beta_eckart**2 * energy_density_per_particle
+    ) / (particle_frame_density_ratio * E_CHARGE)
+    uncentered_t_parallel = parallel_stress_per_particle / E_CHARGE
     assert not np.isclose(expected_t_parallel, uncentered_t_parallel, rtol=1e-5, atol=1e-8)
-    expected_t_perpendicular = float(
-        0.5*np.sum(candidate*weights*p_perp[:, None]*velocity_perpendicular)/E_CHARGE
+    expected_t_perpendicular = (
+        0.5*np.sum(candidate*weights*p_perp[:, None]*velocity_perpendicular)
+        / (particle_frame_density_ratio * E_CHARGE)
     )
     moments = result["population_relativistic_moments_candidate"]
     assert np.isclose(moments["mean_kinetic_energy_eV"], expected_energy, rtol=1e-12)
@@ -265,20 +271,23 @@ def test_relativistic_gyrotropic_pressure_recovers_shifted_bimaxwellian_thermal_
     gamma = np.sqrt(1.0 + (pp**2 + pa**2) / (REL_ME * REL_C) ** 2)
     v_parallel = pa / (gamma * REL_ME)
     v_perpendicular = pp / (gamma * REL_ME)
-    mean_p_parallel = float(np.sum(weights * pdf * pa))
     mean_v_parallel = float(np.sum(weights * pdf * v_parallel))
-    central_t_parallel = float(np.sum(
-        weights * pdf
-        * (pa - mean_p_parallel)
-        * (v_parallel - mean_v_parallel)
-    ) / REL_E_CHARGE)
-    uncentered_t_parallel = float(
-        np.sum(weights * pdf * pa * v_parallel) / REL_E_CHARGE
-    )
+    beta_eckart = mean_v_parallel / REL_C
+    gamma_eckart = 1.0 / np.sqrt(1.0 - beta_eckart**2)
+    energy_density = float(np.sum(weights * pdf * gamma * REL_ME * REL_C**2))
+    momentum_energy_flux = float(REL_C * np.sum(weights * pdf * pa))
+    parallel_stress = float(np.sum(weights * pdf * pa * v_parallel))
+    particle_frame_density_ratio = np.sqrt(1.0 - beta_eckart**2)
+    t_parallel = gamma_eckart**2 * (
+        parallel_stress - 2.0 * beta_eckart * momentum_energy_flux
+        + beta_eckart**2 * energy_density
+    ) / (particle_frame_density_ratio * REL_E_CHARGE)
+    uncentered_t_parallel = parallel_stress / REL_E_CHARGE
     t_perpendicular = float(
-        0.5 * np.sum(weights * pdf * pp * v_perpendicular) / REL_E_CHARGE
+        0.5 * np.sum(weights * pdf * pp * v_perpendicular)
+        / (particle_frame_density_ratio * REL_E_CHARGE)
     )
     assert np.isclose(mean_v_parallel, parallel_drift, rtol=0.01)
-    assert np.isclose(central_t_parallel, temperature_parallel_eV, rtol=0.01)
+    assert np.isclose(t_parallel, temperature_parallel_eV, rtol=0.01)
     assert np.isclose(t_perpendicular, temperature_perpendicular_eV, rtol=0.01)
-    assert uncentered_t_parallel > 5.0 * central_t_parallel
+    assert uncentered_t_parallel > 5.0 * t_parallel
