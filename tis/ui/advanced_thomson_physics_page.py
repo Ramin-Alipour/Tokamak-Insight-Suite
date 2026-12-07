@@ -139,7 +139,7 @@ MODEL_PHYSICS_NOTES = {
         "Vlasov conductivity, Klimontovich orbit-noise covariance and second-order kinetic scattering "
         "vertex. The cylindrical measure is d^3p=2*pi*p_perp*dp_perp*dp_parallel with midpoint-edge "
         "finite-volume cell widths shared by the inverse, forward response and moments. Reported "
-        "parallel pressure is the central comoving momentum-flux moment; bulk-flow energy is excluded. "
+        "parallel and perpendicular pressures are obtained by Lorentz-transforming the relativistic stress-energy tensor into the particle (Eckart) frame; bulk-flow energy is excluded. "
         "The bulk plasma, density, field, geometry, polarization and receiver response remain fixed "
         "external inputs. Data-only Jacobian rank gates whether the VDF and its covariance are identified; "
         "a regularized candidate is never promoted to a measured distribution."
@@ -1484,11 +1484,12 @@ def render_advanced_thomson_physics_page(st) -> None:
                 st.subheader("CTS Full-EM — relativistic gyrotropic population moments")
                 st.latex(
                     r"\beta_E=\frac{\langle v_\parallel\rangle}{c},\quad "
-                    r"\Gamma_E=(1-\beta_E^2)^{-1/2},\quad "
-                    r"n_E=n\sqrt{1-\beta_E^2},\quad "
-                    r"P'_\parallel=\Gamma_E^2(T_{\parallel\parallel}-2\beta_E T_{0\parallel}+\beta_E^2 T_{00}),\quad "
-                    r"T_\parallel=\frac{P'_\parallel}{e n_E},\quad "
-                    r"T_\perp=\frac{P'_\perp}{e n_E}"
+                    r"\Gamma_E=(1-\beta_E^2)^{-1/2},\quad n_E=n\sqrt{1-\beta_E^2},\\"
+                    r"T_{00}=\langle\gamma mc^2\rangle,\quad T_{0\parallel}=c\langle p_\parallel\rangle,\\"
+                    r"T_{\parallel\parallel}=\langle p_\parallel v_\parallel\rangle,\\"
+                    r"P'_\parallel=\Gamma_E^2(T_{\parallel\parallel}-2\beta_E T_{0\parallel}+\beta_E^2 T_{00}),\\"
+                    r"P'_\perp=\frac{1}{2}\langle p_\perp v_\perp\rangle,\quad "
+                    r"T_\parallel=\frac{P'_\parallel}{e n_E},\quad T_\perp=\frac{P'_\perp}{e n_E}"
                 )
                 st.write({
                     "population_kind": result.get("population_kind"),
