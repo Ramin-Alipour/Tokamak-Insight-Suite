@@ -2407,20 +2407,42 @@ def fit_full_em_gyrotropic_population_shape(
             (gamma - 1.0) * population_mass_kg * C**2 / E_CHARGE
         )
         mean_parallel_velocity = float(np.sum(probability * parallel_velocity))
-        mean_parallel_momentum = float(np.sum(probability * pa[None, :]))
         mean_kinetic_energy = float(np.sum(probability * kinetic_energy_eV))
-        # Relativistic pressure is the central momentum-flux tensor in the
-        # population comoving frame: P_ij = n <(p_i-<p_i>)(v_j-<v_j>)>.
-        # Omitting the central subtraction would incorrectly count bulk-flow
-        # energy as random parallel pressure for an asymmetric fitted VDF.
-        temperature_parallel_eV = float(np.sum(
-            probability
-            * (pa[None, :] - mean_parallel_momentum)
-            * (parallel_velocity - mean_parallel_velocity)
-        ) / E_CHARGE)
-        temperature_perpendicular_eV = float(0.5 * np.sum(
+        # Transform the relativistic stress-energy tensor into the particle
+        # (Eckart) frame defined by the number-current four-vector. A simple
+        # <(p-<p>)(v-<v>)> subtraction is only a non-relativistic approximation
+        # and is not the exact pressure tensor for a relativistically drifting
+        # gyrotropic distribution.
+        beta_eckart = mean_parallel_velocity / C
+        if not np.isfinite(beta_eckart) or abs(beta_eckart) >= 1.0:
+            raise ValueError("gyrotropic distribution has a non-subluminal particle-frame velocity")
+        gamma_eckart = 1.0 / np.sqrt(1.0 - beta_eckart**2)
+        energy_density_per_particle_J = float(np.sum(
+            probability * gamma * population_mass_kg * C**2
+        ))
+        momentum_energy_flux_per_particle_J = float(
+            C * np.sum(probability * pa[None, :])
+        )
+        parallel_stress_per_particle_J = float(np.sum(
+            probability * pa[None, :] * parallel_velocity
+        ))
+        parallel_pressure_particle_frame_J = gamma_eckart**2 * (
+            parallel_stress_per_particle_J
+            - 2.0 * beta_eckart * momentum_energy_flux_per_particle_J
+            + beta_eckart**2 * energy_density_per_particle_J
+        )
+        perpendicular_pressure_particle_frame_J = 0.5 * float(np.sum(
             probability * pp[:, None] * perpendicular_velocity
-        ) / E_CHARGE)
+        ))
+        particle_frame_density_ratio = np.sqrt(1.0 - beta_eckart**2)
+        temperature_parallel_eV = (
+            parallel_pressure_particle_frame_J
+            / (particle_frame_density_ratio * E_CHARGE)
+        )
+        temperature_perpendicular_eV = (
+            perpendicular_pressure_particle_frame_J
+            / (particle_frame_density_ratio * E_CHARGE)
+        )
         return {
             "mean_parallel_velocity_m_s": mean_parallel_velocity,
             "mean_kinetic_energy_eV": mean_kinetic_energy,
@@ -2433,8 +2455,11 @@ def fit_full_em_gyrotropic_population_shape(
             "moment_definition": (
                 "relativistic kinetic moments of the normalized gyrotropic "
                 "distribution using d^3p=2*pi*p_perp*dp_perp*dp_parallel; "
-                "T_parallel=integral(f*p_parallel*v_parallel)/e and "
-                "T_perpendicular=integral(f*p_perp*v_perp)/(2e)"
+                "particle-frame pressures from the exact parallel Lorentz "
+                "transformation of T00=integral(f*gamma*m*c^2), "
+                "T0parallel=c*integral(f*p_parallel), and "
+                "Tparallelparallel=integral(f*p_parallel*v_parallel); "
+                "T_perpendicular=integral(f*p_perp*v_perp)/(2e*n_particle_frame)"
             ),
         }
 
