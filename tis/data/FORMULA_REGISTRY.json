@@ -11102,10 +11102,10 @@
   },
   {
     "name": "Relativistic pressure and kinetic-energy moments of a fitted gyrotropic CTS VDF",
-    "equation": "d^3p = 2π p_perp dp_perp dp_parallel; γ = sqrt(1 + (p_perp^2+p_parallel^2)/(m^2 c^2)); v_parallel = p_parallel/(γm); v_perp = p_perp/(γm); <K> = ∫f(γ−1)mc² d³p / ∫f d³p; T_parallel = ∫f(p_parallel−<p_parallel>)(v_parallel−<v_parallel>) d³p/(e∫f d³p); T_perpendicular = ∫f p_perp v_perp d³p/(2e∫f d³p); A = T_perpendicular/T_parallel",
+    "equation": "d^3p = 2π p_perp dp_perp dp_parallel; γ = sqrt(1 + (p_perp^2+p_parallel^2)/(m^2 c^2)); v_parallel = p_parallel/(γm); v_perp = p_perp/(γm); β_E = <v_parallel>/c; Γ_E = (1−β_E^2)^−1/2; n_E = n sqrt(1−β_E^2); T00 = ∫f γmc² d³p; T0parallel = c∫f p_parallel d³p; Tparallelparallel = ∫f p_parallel v_parallel d³p; P'_parallel = Γ_E²(Tparallelparallel−2β_E T0parallel+β_E²T00); P'_perpendicular = (1/2)∫f p_perp v_perp d³p; T_parallel = P'_parallel/(e n_E); T_perpendicular = P'_perpendicular/(e n_E); <K> = ∫f(γ−1)mc² d³p / ∫f d³p; A = T_perpendicular/T_parallel",
     "inputs": "Non-negative fitted or regularized gyrotropic momentum-space distribution; p_perp and p_parallel grids; species mass; cylindrical momentum-space quadrature weights",
     "output": "Number-normalized mean parallel velocity, mean relativistic kinetic energy, parallel and perpendicular pressure temperatures in eV, and pressure-anisotropy ratio",
-    "assumptions": "Homogeneous gyrotropic distribution; distribution normalized with midpoint-edge finite-volume cylindrical momentum-space weights 2πp_perp Δp_perp Δp_parallel; relativistic single-particle energy and velocity; parallel pressure is the central comoving momentum-flux moment, excluding bulk-flow energy; reported moments are conditional on the supplied momentum grid and fixed bulk Full-EM CTS inputs. Candidate moments are not promoted to measured results when the inverse shape is not identifiable.",
+    "assumptions": "Homogeneous gyrotropic distribution; distribution normalized with midpoint-edge finite-volume cylindrical momentum-space weights 2πp_perp Δp_perp Δp_parallel; relativistic single-particle energy and velocity; parallel pressure is obtained by Lorentz-transforming the stress-energy tensor into the particle (Eckart) frame defined by the normalized number-current four-vector; perpendicular pressure is invariant under the parallel boost; reported moments are conditional on the supplied momentum grid and fixed bulk Full-EM CTS inputs. Candidate moments are not promoted to measured results when the inverse shape is not identifiable.",
     "status": "D",
     "category": "Magnetized relativistic collective Thomson scattering",
     "execution_contract": {
@@ -11171,7 +11171,7 @@
         "tests/test_cts_full_em_gyrotropic_inverse.py::test_relativistic_gyrotropic_momentum_quadrature_normalizes_bigaussian_and_tabulated_vdfs",
         "tests/test_cts_full_em_gyrotropic_inverse.py::test_relativistic_gyrotropic_pressure_recovers_shifted_bimaxwellian_thermal_moments"
       ],
-      "note": "Pressure temperatures are momentum-flux moments, not temperatures inferred from a Maxwellian fit. For a gyrotropic distribution T_perpendicular is the pressure in either perpendicular direction.",
+      "note": "Pressure temperatures are momentum-flux moments evaluated in the particle (Eckart) frame using the exact parallel Lorentz transformation of the relativistic stress-energy tensor. They are not Maxwellian-fit temperatures and exclude bulk-flow energy from random pressure. For a gyrotropic distribution T_perpendicular is the pressure in either perpendicular direction.",
       "raw_data_to_physics": false,
       "calibrated_measurements_to_physics": false,
       "input_data_level": "fitted_or_regularized_calibrated_spectrum_inverse",
