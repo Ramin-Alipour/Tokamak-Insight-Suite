@@ -55,12 +55,19 @@ def test_dashboard_only_models_dispatch_to_their_physical_solvers(monkeypatch):
     monkeypatch.setattr(physics, "infer_thomson_path_averaged_density",
                         marker("thomson_channel_path_averaged_density"))
 
+    monkeypatch.setattr(
+        importlib.import_module("tis.physics.shared.cts_full_em"),
+        "fit_full_em_gyrotropic_population_shape",
+        marker("cts_full_em_gyrotropic_population_shape"),
+    )
+
     routes = {
         "landau_fdt_full_em_spectrum": "landau_fdt_full_em_spectrum",
         "cts_multi_population_tabulated_evdf_landau": "cts_multi_population_tabulated_evdf_landau",
         "thomson_poisson_count_fit": "thomson_poisson_count_fit",
         "thomson_projected_evdf_poisson": "thomson_projected_evdf_poisson",
         "thomson_channel_path_averaged_density": "thomson_channel_path_averaged_density",
+        "cts_full_em_gyrotropic_population_shape": "cts_full_em_gyrotropic_population_shape",
     }
     for model, expected in routes.items():
         result = physics.run_advanced_thomson_physics(model, marker=17)
