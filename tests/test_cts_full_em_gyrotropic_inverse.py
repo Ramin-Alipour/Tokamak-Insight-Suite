@@ -229,3 +229,56 @@ def test_full_em_gyrotropic_registry_conditionals_match_the_declared_model_value
             assert selected_model in model_values, (
                 f"{item['name']} is available for undeclared model selector {selected_model}"
             )
+
+
+
+def test_relativistic_gyrotropic_pressure_recovers_shifted_bimaxwellian_thermal_moments():
+    from tis.physics.shared.cts_relativistic import (
+        C as REL_C,
+        E_CHARGE as REL_E_CHARGE,
+        ME as REL_ME,
+        _momentum_grid,
+    )
+
+    temperature_perpendicular_eV = 50.0
+    temperature_parallel_eV = 80.0
+    pth_perp = np.sqrt(2.0 * REL_ME * temperature_perpendicular_eV * REL_E_CHARGE)
+    pth_parallel = np.sqrt(2.0 * REL_ME * temperature_parallel_eV * REL_E_CHARGE)
+    p_perp = np.linspace(0.0, 6.0 * pth_perp, 121)
+    parallel_drift = 2.5 * pth_parallel / REL_ME
+    p_parallel = np.linspace(
+        2.5 * pth_parallel - 7.0 * pth_parallel,
+        2.5 * pth_parallel + 7.0 * pth_parallel,
+        241,
+    )
+    raw = np.exp(
+        -(p_perp[:, None] / pth_perp) ** 2
+        -((p_parallel[None, :] - 2.5 * pth_parallel) / pth_parallel) ** 2
+    )
+    distribution = {
+        "kind": "tabulated_gyrotropic",
+        "p_perpendicular_kg_m_s": p_perp,
+        "p_parallel_kg_m_s": p_parallel,
+        "distribution_kg_m_s_inverse3": raw,
+    }
+    pp, pa, pdf, _, _, weights = _momentum_grid(distribution, REL_ME, 8)
+    gamma = np.sqrt(1.0 + (pp**2 + pa**2) / (REL_ME * REL_C) ** 2)
+    v_parallel = pa / (gamma * REL_ME)
+    v_perpendicular = pp / (gamma * REL_ME)
+    mean_p_parallel = float(np.sum(weights * pdf * pa))
+    mean_v_parallel = float(np.sum(weights * pdf * v_parallel))
+    central_t_parallel = float(np.sum(
+        weights * pdf
+        * (pa - mean_p_parallel)
+        * (v_parallel - mean_v_parallel)
+    ) / REL_E_CHARGE)
+    uncentered_t_parallel = float(
+        np.sum(weights * pdf * pa * v_parallel) / REL_E_CHARGE
+    )
+    t_perpendicular = float(
+        0.5 * np.sum(weights * pdf * pp * v_perpendicular) / REL_E_CHARGE
+    )
+    assert np.isclose(mean_v_parallel, parallel_drift, rtol=0.01)
+    assert np.isclose(central_t_parallel, temperature_parallel_eV, rtol=0.01)
+    assert np.isclose(t_perpendicular, temperature_perpendicular_eV, rtol=0.01)
+    assert uncentered_t_parallel > 5.0 * central_t_parallel
