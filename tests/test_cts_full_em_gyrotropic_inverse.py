@@ -76,7 +76,17 @@ def test_full_em_gyrotropic_electron_shape_inverse_calls_relativistic_forward(mo
     velocity_perpendicular = p_perp[:, None] / (gamma*ME)
     kinetic_energy_eV = (gamma - 1.0)*ME*C**2/E_CHARGE
     expected_energy = float(np.sum(candidate*weights*kinetic_energy_eV))
-    expected_t_parallel = float(np.sum(candidate*weights*p_parallel[None, :]*velocity_parallel)/E_CHARGE)
+    mean_parallel_momentum = float(np.sum(candidate * weights * p_parallel[None, :]))
+    mean_parallel_velocity = float(np.sum(candidate * weights * velocity_parallel))
+    expected_t_parallel = float(np.sum(
+        candidate * weights
+        * (p_parallel[None, :] - mean_parallel_momentum)
+        * (velocity_parallel - mean_parallel_velocity)
+    ) / E_CHARGE)
+    uncentered_t_parallel = float(
+        np.sum(candidate * weights * p_parallel[None, :] * velocity_parallel) / E_CHARGE
+    )
+    assert not np.isclose(expected_t_parallel, uncentered_t_parallel, rtol=1e-5, atol=1e-8)
     expected_t_perpendicular = float(
         0.5*np.sum(candidate*weights*p_perp[:, None]*velocity_perpendicular)/E_CHARGE
     )
@@ -128,7 +138,6 @@ def test_relativistic_gyrotropic_cts_inverse_is_connected_to_dashboard_and_regis
 
 def test_relativistic_gyrotropic_momentum_quadrature_normalizes_bigaussian_and_tabulated_vdfs():
     from tis.physics.shared.cts_relativistic import (
-        E_CHARGE as REL_E_CHARGE,
         ME as REL_ME,
         _momentum_grid,
     )
