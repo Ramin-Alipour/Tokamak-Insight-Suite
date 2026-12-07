@@ -316,6 +316,7 @@ __all__ = [
     "calculate_cts_tabulated_evdf_spectrum",
     "calculate_cts_multi_population_tabulated_evdf_spectrum",
     "fit_full_em_cts_spatial_profiles",
+    "reconstruct_joint_spatial_spectra",
 ]
 
 
