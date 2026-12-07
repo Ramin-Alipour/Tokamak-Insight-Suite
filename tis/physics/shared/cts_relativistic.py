@@ -34,9 +34,13 @@ def _positive(x, name):
 
 def _finite_volume_widths(axis, name):
     """Midpoint-edge cell widths for node-sampled momentum-space integrals."""
-    values = _real_array(axis, name, 1)
-    if values.size < 2 or np.any(np.diff(values) <= 0):
-        raise ValueError(f"{name} must contain at least two strictly increasing nodes")
+    raw = np.asarray(axis)
+    if raw.dtype.kind not in "iuf" or raw.ndim != 1:
+        raise ValueError(f"{name} must be a one-dimensional real numeric array")
+    values = raw.astype(float, copy=False)
+    if (values.size < 2 or np.any(~np.isfinite(values))
+            or np.any(np.diff(values) <= 0)):
+        raise ValueError(f"{name} must contain at least two finite strictly increasing nodes")
     edges = np.empty(values.size + 1, dtype=float)
     edges[1:-1] = 0.5 * (values[:-1] + values[1:])
     edges[0] = values[0] - 0.5 * (values[1] - values[0])
