@@ -1499,7 +1499,7 @@ def render_advanced_thomson_physics_page(st) -> None:
                     "parallel_pressure_temperature_eV": moments.get("parallel_pressure_temperature_eV"),
                     "perpendicular_pressure_temperature_eV": moments.get("perpendicular_pressure_temperature_eV"),
                     "pressure_anisotropy_Tperp_over_Tparallel": moments.get("pressure_anisotropy_Tperp_over_Tparallel"),
-                    "data_only_jacobian_rank": result.get("data_only_jacobian_rank"),
+                    "data_only_or_regularized_jacobian_rank": result.get("data_only_or_regularized_jacobian_rank"),
                     "covariance_method": result.get("covariance_method"),
                     "dashboard_execution_path": result.get("dashboard_execution_path"),
                 })
