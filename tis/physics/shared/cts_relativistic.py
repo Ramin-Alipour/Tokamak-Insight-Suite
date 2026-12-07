@@ -32,6 +32,21 @@ def _positive(x, name):
     return x
 
 
+def _finite_volume_widths(axis, name):
+    """Midpoint-edge cell widths for node-sampled momentum-space integrals."""
+    values = _real_array(axis, name, 1)
+    if values.size < 2 or np.any(np.diff(values) <= 0):
+        raise ValueError(f"{name} must contain at least two strictly increasing nodes")
+    edges = np.empty(values.size + 1, dtype=float)
+    edges[1:-1] = 0.5 * (values[:-1] + values[1:])
+    edges[0] = values[0] - 0.5 * (values[1] - values[0])
+    edges[-1] = values[-1] + 0.5 * (values[-1] - values[-2])
+    widths = np.diff(edges)
+    if np.any(~np.isfinite(widths)) or np.any(widths <= 0.0):
+        raise ValueError(f"{name} must define positive finite-volume cell widths")
+    return widths
+
+
 def _momentum_grid(distribution, mass_kg, quadrature_order):
     if not isinstance(distribution, Mapping):
         raise ValueError("fast-ion distribution must be a mapping")
@@ -47,7 +62,16 @@ def _momentum_grid(distribution, mass_kg, quadrature_order):
         f0 = np.exp(-xp[:, None] - xa[None, :]**2) / (
             np.pi**1.5 * pperp_th**2 * ppar_th
         )
-        weights = np.broadcast_to(wp[:, None]*wa[None, :]/np.sqrt(np.pi), f0.shape).copy()
+        # roots_laguerre/roots_hermite already integrate exp(-x) and
+        # exp(-y**2). Convert those weighted quadrature weights back to the
+        # physical d^3p measure so weights*f0 integrates the normalized VDF
+        # exactly once (without double-counting the Gaussian exponent).
+        weights = np.broadcast_to(
+            np.pi * pperp_th**2 * ppar_th
+            * wp[:, None] * wa[None, :]
+            * np.exp(xp[:, None] + xa[None, :]**2),
+            f0.shape,
+        ).copy()
         dpperp = -pperp/(mass_kg*tperp*E_CHARGE)*f0
         dppar = -ppar/(mass_kg*tpar*E_CHARGE)*f0
         return pperp, ppar, f0, dpperp, dppar, weights
@@ -98,8 +122,8 @@ def _momentum_grid(distribution, mass_kg, quadrature_order):
         if f0.shape != (pp.size, pa.size) or np.any(~np.isfinite(f0)) or np.any(f0<0):
             raise ValueError("tabulated distribution must be finite, non-negative and shaped (n_pperp,n_ppar)")
         pperp, ppar = np.meshgrid(pp, pa, indexing="ij")
-        dpp = np.gradient(pp)
-        dpa = np.gradient(pa)
+        dpp = _finite_volume_widths(pp, "p_perpendicular_kg_m_s")
+        dpa = _finite_volume_widths(pa, "p_parallel_kg_m_s")
         weights = 2.0*np.pi*pperp*dpp[:,None]*dpa[None,:]
         norm = float(np.sum(weights*f0))
         if norm <= 0:
