@@ -1153,7 +1153,13 @@
         "tests/test_thomson_anisotropic_inference.py::test_gyrotropic_bi_kappa_does_not_report_anisotropy_from_one_pitch_angle",
         "tests/test_thomson_anisotropic_inference.py::test_gyrotropic_bi_kappa_rejects_infinite_variance_domain",
         "tests/test_advanced_thomson_physics_page.py::test_dashboard_exposes_and_executes_gyrotropic_anisotropic_kappa_fit",
-        "tests/test_thomson_inference.py::test_poisson_optical_thomson_kappa_jointly_recovers_finite_variance_tail_index"
+        "tests/test_thomson_inference.py::test_poisson_optical_thomson_kappa_jointly_recovers_finite_variance_tail_index",
+        "tests/test_thomson_dispatcher_integrity.py::test_analysis1_subanalysis_routes_are_closed_across_registry_api_and_dashboard",
+        "tests/test_thomson_temperature_tensor.py::test_full_temperature_tensor_recovers_non_gyrotropic_tensor_with_gls_covariance",
+        "tests/test_thomson_temperature_tensor.py::test_full_temperature_tensor_rejects_rank_deficient_view_geometry",
+        "tests/test_thomson_temperature_tensor.py::test_raw_spectral_fit_recovers_general_non_gyrotropic_temperature_tensor",
+        "tests/test_thomson_temperature_tensor.py::test_raw_spectral_tensor_fit_rejects_nonidentifiable_view_geometry",
+        "tests/test_thomson_temperature_tensor.py::test_full_temperature_tensor_propagates_multi_view_scattering_geometry_covariance"
       ],
       "input_data_level": "measured_calibrated_measurements_only",
       "raw_data_to_physics_semantics": "false means uncalibrated detector/raw acquisition values are not accepted; true calibrated_measurements_to_physics means calibrated measured spectra are mapped to physical inference. These flags describe different data levels and are not contradictory.",
@@ -6913,7 +6919,8 @@
         "tests/test_thomson_dispatcher_integrity.py::test_full_em_fast_ion_shape_is_exposed_through_product_api_and_dashboard",
         "tests/test_cts_analysis.py::test_relativistic_anisotropic_gyrotropic_fast_ion_response_and_shot_noise",
         "tests/test_cts_analysis.py::test_full_em_cts_accepts_relativistic_anisotropic_fast_ion_population",
-        "tests/test_cts_analysis.py::test_relativistic_gyrotropic_three_wave_vertex_is_finite"
+        "tests/test_cts_analysis.py::test_relativistic_gyrotropic_three_wave_vertex_is_finite",
+        "tests/test_thomson_dispatcher_integrity.py::test_analysis1_subanalysis_routes_are_closed_across_registry_api_and_dashboard"
       ],
       "input_data_level": "measured_calibrated_measurements_only",
       "raw_data_to_physics_semantics": "false means uncalibrated detector/raw acquisition values are not accepted; true calibrated_measurements_to_physics means calibrated measured spectra are mapped to physical inference. These flags describe different data levels and are not contradictory.",
@@ -8270,7 +8277,8 @@
         "tests/test_thomson_joint_spatial_spectral.py::test_joint_spatial_spectral_inverse_propagates_gaussian_psf_calibration_uncertainty",
         "tests/test_thomson_joint_spatial_spectral.py::test_edge_preserving_spatial_regularization_is_available_through_public_dispatcher",
         "tests/test_thomson_joint_spatial_spectral.py::test_joint_spatial_inverse_is_exposed_through_thomson_product_api",
-        "tests/test_thomson_joint_spatial_spectral.py::test_joint_spatial_inverse_product_api_is_declared_in_canonical_registry"
+        "tests/test_thomson_joint_spatial_spectral.py::test_joint_spatial_inverse_product_api_is_declared_in_canonical_registry",
+        "tests/test_thomson_dispatcher_integrity.py::test_analysis1_subanalysis_routes_are_closed_across_registry_api_and_dashboard"
       ]
     },
     "scientific_references": [
@@ -9987,7 +9995,8 @@
         "tests/test_thomson_projected_pressure.py::test_projected_parallel_pressure_propagates_density_variance_cross_covariance",
         "tests/test_thomson_projected_pressure.py::test_projected_parallel_pressure_rejects_cross_covariance_without_independent_density",
         "tests/test_thomson_dashboard.py::test_registered_spectral_distribution_dashboard_exposes_projected_pressure_inputs_and_outputs",
-        "tests/test_thomson_dashboard.py::test_product_workspace_routes_spectral_distribution_outputs_by_analysis_id"
+        "tests/test_thomson_dashboard.py::test_product_workspace_routes_spectral_distribution_outputs_by_analysis_id",
+        "tests/test_thomson_dispatcher_integrity.py::test_analysis1_subanalysis_routes_are_closed_across_registry_api_and_dashboard"
       ],
       "input_data_level": "measured_calibrated_spectrum",
       "implementation_status": "undefined The absolute projected-flux uncertainty now accepts an explicit Cov(n_e,mu_3,parallel) term and propagates the correlated product variance; invalid joint density/EVDF covariance is rejected."
@@ -10223,7 +10232,8 @@
         "tests/test_thomson_relativistic_3d_evdf.py::test_zero_velocity_thomson_limit_recovers_unpolarized_angular_cross_section",
         "tests/test_thomson_relativistic_3d_evdf.py::test_rest_electron_compton_kernel_recovers_exact_compton_wavelength_shift",
         "tests/test_thomson_relativistic_3d_evdf.py::test_exact_relativistic_thomson_doppler_map_has_correct_first_order_q_projection_limit",
-        "tests/test_thomson_relativistic_3d_evdf.py::test_relativistic_3d_evdf_inverse_uses_generated_per_view_physical_kernels"
+        "tests/test_thomson_relativistic_3d_evdf.py::test_relativistic_3d_evdf_inverse_uses_generated_per_view_physical_kernels",
+        "tests/test_thomson_dispatcher_integrity.py::test_analysis1_subanalysis_routes_are_closed_across_registry_api_and_dashboard"
       ],
       "function_link": "tokamak_analysis.advanced_inference.reconstruct_relativistic_optical_thomson_3d_evdf"
     }
@@ -10390,7 +10400,8 @@
       "implementation_link_status": "mapped",
       "test_links": [
         "tests/test_thomson_multiview_product_api.py::test_registered_physical_multiview_evdf_recovers_synthetic_distribution",
-        "tests/test_thomson_multiview_product_api.py::test_registered_entry_and_product_api_contract_are_consistent"
+        "tests/test_thomson_multiview_product_api.py::test_registered_entry_and_product_api_contract_are_consistent",
+        "tests/test_thomson_dispatcher_integrity.py::test_analysis1_subanalysis_routes_are_closed_across_registry_api_and_dashboard"
       ],
       "function_link": "tis.products.thomson.physics.advanced_inference.reconstruct_optical_thomson_3d_evdf"
     },
