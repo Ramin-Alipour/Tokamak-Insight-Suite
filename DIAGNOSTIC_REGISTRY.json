@@ -6599,7 +6599,9 @@
         "tokamak_analysis.cts_em_geometry.trace_cold_plasma_ray",
         "tokamak_analysis.cts_geometry_uncertainty.propagate_full_em_cts_ray_geometry_uncertainty",
         "tokamak_analysis.cts_spatial_inference.analyze_full_em_cts_spatial_profiles",
-        "tokamak_analysis.cts_analysis._frequency_dependent_scattering_wave_number"
+        "tokamak_analysis.cts_analysis._frequency_dependent_scattering_wave_number",
+        "tokamak_analysis.cts_full_em.fit_full_em_gyrotropic_population_shape",
+        "tis.products.thomson.api.fit_full_em_gyrotropic_population_shape"
       ],
       "raw_data_to_physics": false,
       "note": "Registered CTS subanalysis under primary Analysis 1; its two CTS models are separate from the three optical Thomson models and are never substituted automatically.",
@@ -6810,7 +6812,9 @@
         "tests/test_cts_analysis.py::test_cts_registry_declares_finite_volume_3d_fast_ion_input",
         "tests/test_cts_analysis.py::test_cts_3d_fast_ion_projection_recovers_direct_q_parallel_second_moment",
         "tests/test_cts_analysis.py::test_cts_3d_fast_ion_formula_and_dashboard_are_connected",
-        "tests/test_cts_analysis.py::test_cts_3d_fast_ion_vector_flow_is_projected_onto_q_and_frequency_resolved_geometry"
+        "tests/test_cts_analysis.py::test_cts_3d_fast_ion_vector_flow_is_projected_onto_q_and_frequency_resolved_geometry",
+        "tests/test_cts_analysis.py::test_full_em_fast_ion_shape_inverse_has_physical_softmax_contract",
+        "tests/test_thomson_dispatcher_integrity.py::test_dashboard_only_models_dispatch_to_their_physical_solvers"
       ],
       "input_data_level": "measured_calibrated_measurements_only",
       "raw_data_to_physics_semantics": "false means uncalibrated detector/raw acquisition values are not accepted; true calibrated_measurements_to_physics means calibrated measured spectra are mapped to physical inference. These flags describe different data levels and are not contradictory.",
