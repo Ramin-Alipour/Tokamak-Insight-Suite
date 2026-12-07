@@ -1151,6 +1151,35 @@ def assess_multiview_evdf_regularization_sensitivity(
 
 
 
+def _tikhonov_frequentist_sandwich_covariance(jacobian, data_row_count, *, variance_scale=1.0):
+    """Frequentist sampling covariance for a regularized nonlinear least-squares fit.
+
+    For whitened data Jacobian J_d and full Jacobian J=[J_d; J_reg],
+    C = (J^T J)^-1 J_d^T J_d (J^T J)^-1. Regularization contributes to
+    the Hessian (the bread), never to the stochastic score covariance (the
+    meat). This avoids reporting the inverse penalized Hessian as if the
+    regularizer were an additional measurement.
+    """
+    jac = _real_array(jacobian, "jacobian", 2)
+    if (isinstance(data_row_count, (bool, np.bool_))
+            or not isinstance(data_row_count, (int, np.integer))
+            or data_row_count < 1 or data_row_count > jac.shape[0]):
+        raise ValueError("data_row_count must select at least one row of the full Jacobian")
+    if (isinstance(variance_scale, (bool, np.bool_))
+            or not isinstance(variance_scale, (int, float, np.integer, np.floating))
+            or not np.isfinite(variance_scale) or float(variance_scale) < 0.0):
+        raise ValueError("variance_scale must be a finite non-negative real scalar")
+    data_jac = jac[:int(data_row_count), :]
+    hessian = jac.T @ jac
+    bread = np.linalg.pinv(hessian, hermitian=True)
+    meat = data_jac.T @ data_jac
+    covariance = float(variance_scale) * (bread @ meat @ bread)
+    covariance = 0.5 * (covariance + covariance.T)
+    if np.any(~np.isfinite(covariance)):
+        raise ValueError("regularized frequentist covariance contains non-finite values")
+    return covariance
+
+
 def fit_nonlinear_nonnegative_distribution(
     measured_spectrum, initial_distribution, quadrature_weights, *,
     forward_model, regularization_matrix, regularization_strength,
@@ -1240,9 +1269,17 @@ def fit_nonlinear_nonnegative_distribution(
     rank = int(np.count_nonzero(singular > tolerance))
     condition = float(singular[0] / singular[-1]) if singular.size and singular[-1] > tolerance else float("inf")
     identifiable = rank == fit.x.size and np.isfinite(condition) and condition < 1e12
-    covariance_logits = np.linalg.pinv(jac.T @ jac, hermitian=True)
+    variance_scale = 1.0
     if noise_status == "unweighted_no_measurement_uncertainty_supplied":
-        covariance_logits *= float(fit.fun @ fit.fun / max(1, y.size - fit.x.size))
+        # The profiled amplitude and offset are nuisance parameters too. Estimate
+        # residual variance from data rows only; the regularization penalty is not
+        # a random measurement and must not inflate the noise estimate.
+        variance_scale = float(
+            data_residual @ data_residual / max(1, y.size - fit.x.size - 2)
+        )
+    covariance_logits = _tikhonov_frequentist_sandwich_covariance(
+        jac, y.size, variance_scale=variance_scale
+    )
     # Exact softmax Jacobian from logits to normalized PDF.
     masses = pdf * weights
     softmax_jac = (np.diag(masses) - np.outer(masses, masses))[:, :-1]
@@ -1264,6 +1301,7 @@ def fit_nonlinear_nonnegative_distribution(
         "regularization_strength": lam,
         "noise_model": noise_status,
         "normalization": float(pdf @ weights),
-        "uncertainty_interpretation": "local covariance conditional on the physical forward model, momentum grid, regularization and fixed plasma/geometry inputs",
+        "covariance_method": "frequentist_tikhonov_sandwich_Hinv_JdataT_Jdata_Hinv",
+        "uncertainty_interpretation": "Frequentist sampling covariance conditional on the physical forward model, momentum grid, regularization and fixed plasma/geometry inputs; regularization is included in the Hessian but not treated as measurement information.",
         "experimental_validation": "not_performed",
     }
