@@ -11111,7 +11111,7 @@
     "execution_contract": {
       "schema_version": "1.0",
       "implementation_link_status": "mapped",
-      "function_link": "tokamak_analysis.cts_full_em.fit_full_em_gyrotropic_population_shape",
+      "function_link": "tis.physics.shared.cts_full_em.fit_full_em_gyrotropic_population_shape",
       "formula_key": "cts_relativistic_gyrotropic_vdf_pressure_moments",
       "input_specs": [
         {
@@ -11192,9 +11192,10 @@
     "execution_scope": "derived_relativistic_moments_within_a_measured_spectrum_inverse",
     "analysis_family": "Analysis 1 — Thomson scattering",
     "implementation_trace": {
-      "function_link": "tokamak_analysis.cts_full_em.fit_full_em_gyrotropic_population_shape",
+      "function_link": "tis.physics.shared.cts_full_em.fit_full_em_gyrotropic_population_shape",
       "function_links": [
-        "tokamak_analysis.cts_full_em.fit_full_em_gyrotropic_population_shape"
+        "tis.physics.shared.cts_full_em.fit_full_em_gyrotropic_population_shape",
+        "tis.products.thomson.api.fit_full_em_gyrotropic_population_shape"
       ],
       "formula_key": "cts_relativistic_gyrotropic_vdf_pressure_moments",
       "implementation_link_status": "mapped",
