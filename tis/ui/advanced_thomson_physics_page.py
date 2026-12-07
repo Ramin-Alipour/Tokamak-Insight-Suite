@@ -86,6 +86,7 @@ MODEL_LABELS = {
     "cts_multi_ion_flow_inference": "CTS — conditional inference of independent ion-species flow projections",
     "cts_electrostatic_measured_spectrum_inference": "CTS — measured-spectrum electrostatic inversion with thermal and tabulated fast-ion populations",
     "cts_full_em_spatial_profiles": "CTS — spatially varying magnetized Full-EM inference from frequency-resolved scattering-volume geometry",
+    "cts_full_em_gyrotropic_population_shape": "CTS — Full-EM relativistic gyrotropic fast-ion / electron VDF shape inversion",
     "thomson_projected_evdf": "Optical Thomson — response-aware 1-D projected electron velocity distribution inversion",
     "thomson_relativistic_exact_flow_projection": "Optical Thomson — exact relativistic Doppler inversion of a single q-parallel flow projection",
     "thomson_relativistic_projected_evdf": "Optical Thomson — relativistic projected EVDF (Thomson or Compton/Klein–Nishina)",
@@ -446,6 +447,19 @@ MODEL_PHYSICS_NOTES = {
     ),
 
 }
+MODEL_PHYSICS_NOTES["cts_full_em_gyrotropic_population_shape"] = (
+    "Relativistic magnetized Full-EM CTS shape inversion. Each optimizer evaluation "
+    "uses the complete Full-EM gyrotropic Vlasov response, Klimontovich orbit-noise "
+    "covariance and second-order kinetic scattering vertex. The non-negative momentum-" 
+    "space distribution is normalized with d^3p = 2*pi*p_perp dp_perp dp_parallel; "
+    "a softmax parameterization enforces positivity and normalization, while an "
+    "explicit regularizer stabilizes the shape. Bulk plasma parameters, geometry, "
+    "population density and instrument response are fixed inputs. Data-only Jacobian "
+    "rank/conditioning determines whether the fitted distribution is identified; "
+    "otherwise only a conditional regularized candidate is returned. This is not a "
+    "simultaneous bulk-plasma or population-density inference."
+)
+
 
 MODEL_PHYSICS_NOTES["thomson_relativistic_3d_evdf"] = (
     "Builds a separate physical spectral kernel for every measured incident/scattered direction and every 3-D velocity voxel. "
@@ -1093,6 +1107,47 @@ EXAMPLES = {
         "quadrature_convergence_tolerance": 1.0e-5
     },
 }
+
+_example_p_perp = np.array([0.3, 0.6, 0.9, 1.2]) * 1.0e-21
+_example_p_parallel = np.linspace(-1.2, 1.2, 4) * 1.0e-21
+_example_initial_gyrotropic = np.exp(-0.5 * (
+    (_example_p_perp[:, None] / 0.8e-21) ** 2
+    + (_example_p_parallel[None, :] / 0.8e-21) ** 2
+))
+EXAMPLES["cts_full_em_gyrotropic_population_shape"] = {
+    "frequency_shift_Hz": np.linspace(-5.0e9, 5.0e9, 81).tolist(),
+    "measured_spectrum": np.ones(81).tolist(),
+    "probe_frequency_Hz": 140.0e9,
+    "scattering_geometry": {
+        "incident_direction": [1.0, 0.0, 0.0],
+        "scattered_direction": [0.0, 1.0, 0.0],
+    },
+    "population_kind": "fast_ion",
+    "p_perpendicular_kg_m_s": _example_p_perp.tolist(),
+    "p_parallel_kg_m_s": _example_p_parallel.tolist(),
+    "initial_distribution_kg_m_s_inverse3": _example_initial_gyrotropic.tolist(),
+    "electron_density_m3": 2.0e19,
+    "electron_temperature_eV": 1200.0,
+    "ion_temperature_eV": 800.0,
+    "ion_species": [{"name": "deuterium", "mass_amu": 2.014, "charge_state": 1.0}],
+    "ion_fractions": [1.0],
+    "magnetic_field_T": [0.0, 0.0, 2.5],
+    "incident_polarization": [0.0, 0.0, 1.0],
+    "scattered_polarization": [0.0, 0.0, 1.0],
+    "instrument_response": np.eye(81).tolist(),
+    "regularization_matrix": np.diff(np.eye(16), axis=0).tolist(),
+    "regularization_strength": 1.0e-2,
+    "population_density_m3": 1.0e17,
+    "population_mass_amu": 2.014,
+    "population_charge_state": 1.0,
+    "population_name": "deuterium_fast_ions",
+    "electron_flow_projection_m_s": 0.0,
+    "measurement_uncertainty": np.full(81, 0.02).tolist(),
+    "harmonic_order": 4,
+    "quadrature_order": 6,
+    "max_nfev": 100,
+}
+
  
 # A deterministic multi-view relativistic 3-D EVDF example. The spectra are
 # generated from the same exact Lorentz/Compton kernel used by the inverse.
