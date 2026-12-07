@@ -103,3 +103,49 @@ def test_full_em_fast_ion_shape_is_exposed_through_product_api_and_dashboard(mon
     assert "cts_full_em_gyrotropic_population_shape" in MODEL_LABELS
     assert "cts_full_em_gyrotropic_population_shape" in EXAMPLES
     assert EXAMPLES["cts_full_em_gyrotropic_population_shape"]["population_kind"] == "fast_ion"
+
+
+
+def test_analysis1_subanalysis_routes_are_closed_across_registry_api_and_dashboard():
+    import json
+    from pathlib import Path
+
+    from tis.products.thomson import api
+    from tis.ui.advanced_thomson_physics_page import MODEL_LABELS
+    from tokamak_analysis.cts_full_physics import ADVANCED_THOMSON_PHYSICS_MODELS
+
+    registry_path = Path(__file__).resolve().parents[1] / "DIAGNOSTIC_REGISTRY.json"
+    rows = json.loads(registry_path.read_text(encoding="utf-8"))
+    by_name = {row["diagnostic"]: row for row in rows}
+    required_contracts = {
+        "Thomson scattering",
+        "Collective Thomson / coherent scattering (CTS)",
+        "Thomson spatial profile reconstruction",
+        "Thomson spectral distribution",
+        "General relativistic 3-D optical Thomson EVDF reconstruction",
+        "Optical Thomson physical multi-view 3-D EVDF reconstruction",
+    }
+    assert required_contracts <= set(by_name)
+    for name in required_contracts:
+        contract = by_name[name]["execution_contract"]
+        assert contract.get("algorithm"), name
+        assert contract.get("function_links"), name
+        assert contract.get("test_links"), name
+
+    assert callable(api.analyze_spectra)
+    assert callable(api.analyze_spectral_distribution)
+    assert callable(api.fit_gyrotropic)
+    assert callable(api.fit_temperature_tensor)
+    assert callable(api.reconstruct_joint_spatial_spectra)
+    assert callable(api.fit_full_em_gyrotropic_population_shape)
+    required_dashboard_models = {
+        "thomson_poisson_count_fit",
+        "thomson_joint_spatial_spectra",
+        "gyrotropic_bi_kappa_spectral_fit",
+        "thomson_full_temperature_tensor_spectral_fit",
+        "cts_electrostatic_measured_spectrum_inference",
+        "cts_full_em_spatial_profiles",
+        "cts_full_em_gyrotropic_population_shape",
+    }
+    assert required_dashboard_models <= set(MODEL_LABELS)
+    assert required_dashboard_models <= ADVANCED_THOMSON_PHYSICS_MODELS
