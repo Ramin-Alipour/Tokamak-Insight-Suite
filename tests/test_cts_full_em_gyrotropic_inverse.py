@@ -128,7 +128,7 @@ def test_relativistic_gyrotropic_cts_inverse_is_connected_to_dashboard_and_regis
     ).read_text(encoding="utf-8")
     assert '"cts_full_em_gyrotropic_population_shape"' in advanced_dashboard
     assert "population_relativistic_moments_identified" in advanced_dashboard
-    assert "central relativistic momentum-flux moment" in advanced_dashboard
+    assert "Lorentz-transformed relativistic stress-energy tensor" in advanced_dashboard
     assert "tis.products.thomson.api.run_advanced_physics" in advanced_dashboard
     assert "midpoint-edge finite-volume" in advanced_dashboard
 
