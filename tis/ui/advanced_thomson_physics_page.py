@@ -1506,8 +1506,9 @@ def render_advanced_thomson_physics_page(st) -> None:
                 st.caption(
                     "Identified moments are shown only when the data-only spectral Jacobian identifies the VDF. "
                     "Otherwise, the displayed values are explicitly conditional moments of the regularized candidate. "
-                    "Parallel pressure uses the central relativistic momentum-flux moment, so bulk-flow energy is not "
-                    "misreported as random pressure. Results remain conditional on the supplied momentum grid, "
+                    "Parallel and perpendicular pressures use the Lorentz-transformed relativistic stress-energy tensor "
+                    "in the particle (Eckart) frame, so bulk-flow energy is not misreported as random pressure. "
+                    "Results remain conditional on the supplied momentum grid, "
                     "regularization, magnetic field, geometry and fixed bulk plasma inputs."
                 )
             if model == "thomson_poisson_count_fit" and isinstance(result, Mapping):
