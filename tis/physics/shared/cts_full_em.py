@@ -2299,12 +2299,21 @@ def fit_full_em_gyrotropic_population_shape(
     initial = _real_array(initial_distribution_kg_m_s_inverse3, "initial_distribution_kg_m_s_inverse3", 2)
     if initial.shape != (pp.size, pa.size) or np.any(initial < 0):
         raise ValueError("initial distribution must be non-negative with shape (n_p_perp,n_p_parallel)")
-    # Match the quadrature measure used by cts_relativistic._momentum_grid
-    # exactly: 2*pi*p_perp*gradient(p_perp)*gradient(p_parallel).
-    dpp = np.gradient(pp)
-    dpa = np.gradient(pa)
-    if np.any(dpp <= 0) or np.any(dpa <= 0):
-        raise ValueError("momentum grids must define positive quadrature weights")
+    # Use the same midpoint-edge finite-volume measure as the forward
+    # relativistic Vlasov kernel. This prevents endpoint over-weighting and
+    # keeps inverse normalization, forward response and reported moments on
+    # one identical cylindrical d^3p = 2*pi*p_perp dp_perp dp_parallel grid.
+    def cell_widths(axis, name):
+        edges = np.empty(axis.size + 1, dtype=float)
+        edges[1:-1] = 0.5 * (axis[:-1] + axis[1:])
+        edges[0] = axis[0] - 0.5 * (axis[1] - axis[0])
+        edges[-1] = axis[-1] + 0.5 * (axis[-1] - axis[-2])
+        widths = np.diff(edges)
+        if np.any(~np.isfinite(widths)) or np.any(widths <= 0.0):
+            raise ValueError(f"{name} must define positive finite-volume cell widths")
+        return widths
+    dpp = cell_widths(pp, "p_perpendicular_kg_m_s")
+    dpa = cell_widths(pa, "p_parallel_kg_m_s")
     weights = 2.0 * np.pi * pp[:, None] * dpp[:, None] * dpa[None, :]
     initial_norm = float(np.sum(initial * weights))
     if not np.isfinite(initial_norm) or initial_norm <= 0:
