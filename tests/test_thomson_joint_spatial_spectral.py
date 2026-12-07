@@ -1088,3 +1088,42 @@ def test_joint_inverse_requires_measured_psf_matrix_for_matrix_covariance():
             instrument_response=np.eye(wavelength.size),
             spatial_psf_matrix_covariance=np.eye(radius.size**2),
         )
+
+
+
+def test_joint_spatial_inverse_is_exposed_through_thomson_product_api(monkeypatch):
+    from tis.products.thomson import api
+    from tis.products.thomson.physics import thomson_workflow
+    from tis.ui.advanced_thomson_physics_page import MODEL_LABELS
+    from tokamak_analysis.cts_full_physics import ADVANCED_THOMSON_PHYSICS_MODELS
+
+    captured = {}
+
+    def solver(*args, **kwargs):
+        captured["args"] = args
+        captured["kwargs"] = kwargs
+        return {"physical_solver": "joint_spatial_spectral"}
+
+    monkeypatch.setattr(thomson_workflow, "reconstruct_thomson_joint_spatial_spectra", solver)
+    result = api.reconstruct_joint_spatial_spectra(
+        np.array([532.0, 532.1]), np.ones((2, 2)),
+        spatial_mixing_matrix=np.eye(2), instrument_response_matrix=np.eye(2),
+    )
+    assert result["physical_solver"] == "joint_spatial_spectral"
+    assert captured["args"][0].shape == (2,)
+    assert captured["kwargs"]["spatial_mixing_matrix"].shape == (2, 2)
+    assert "thomson_joint_spatial_spectra" in MODEL_LABELS
+    assert "thomson_joint_spatial_spectra" in ADVANCED_THOMSON_PHYSICS_MODELS
+
+
+def test_joint_spatial_inverse_product_api_is_declared_in_canonical_registry():
+    import json
+    from pathlib import Path
+
+    registry_path = Path(__file__).resolve().parents[1] / "DIAGNOSTIC_REGISTRY.json"
+    registry = json.loads(registry_path.read_text(encoding="utf-8"))
+    entry = next(item for item in registry if item["diagnostic"] == "Thomson spatial profile reconstruction")
+    contract = entry["execution_contract"]
+    assert "tis.products.thomson.api.reconstruct_joint_spatial_spectra" in contract["function_links"]
+    assert "tests/test_thomson_joint_spatial_spectral.py::test_joint_spatial_spectral_inverse_recovers_synthetic_te_and_flow_profiles" in contract["test_links"]
+    assert "tests/test_thomson_joint_spatial_spectral.py::test_joint_spatial_inverse_is_exposed_through_thomson_product_api" in contract["test_links"]
