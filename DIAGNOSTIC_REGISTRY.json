@@ -6641,7 +6641,7 @@
           "name": "population_relativistic_moments_identified",
           "unit": "relativistic gyrotropic moments of the accepted fitted VDF",
           "available_when_model": "full_em_gyrotropic_vdf_shape",
-          "description": "Mean parallel velocity, relativistic kinetic energy, parallel/perpendicular pressure temperatures and T_perp/T_parallel; emitted only for an identifiable fitted shape."
+          "description": "Mean parallel velocity, relativistic kinetic energy, parallel and perpendicular pressure temperatures evaluated in the particle (Eckart) frame by exact Lorentz transformation of the stress-energy tensor, and T_perp/T_parallel; emitted only for an identifiable fitted shape."
         },
         {
           "name": "population_relativistic_moment_status",
