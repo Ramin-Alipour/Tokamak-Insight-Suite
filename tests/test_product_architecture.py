@@ -636,8 +636,9 @@ def test_main_optical_thomson_dashboard_uses_the_product_execution_api():
     workflow = source[start:end]
     normalized_workflow = "".join(workflow.split())
 
-    assert "channel_result=product_api.run_analysis(1,wavelengths[channel_index],spectra[channel_index]," in normalized_workflow
+    assert "analysis_id=1" in normalized_workflow
     assert "result=product_api.run_analysis(analysis_id,wavelengths,spectra,radii,**kwargs)" in normalized_workflow
+    assert "channel_result=product_api.run_analysis" not in normalized_workflow
     assert "reconstruct_thomson_profile_from_spectra(wavelengths,spectra,radii,**kwargs)" not in workflow
     assert "analyze_thomson_spectra(wavelengths,spectra,radii,**kwargs)" not in workflow
 
