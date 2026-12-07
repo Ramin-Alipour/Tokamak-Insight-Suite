@@ -5433,7 +5433,11 @@
           "unit": "dimensionless",
           "required": false,
           "applies_when_model": "electrostatic or full_em_gyrotropic_population_shape",
-          "required_when": "full_em_gyrotropic_population_shape",
+          "required_when": {
+            "model": [
+              "cts_full_em_gyrotropic_population_shape"
+            ]
+          },
           "description": "Positive explicit Tikhonov strength for regularized tabulated electrostatic fast-ion VDF inversion or Full-EM gyrotropic population-shape inversion."
         },
         {
@@ -5760,70 +5764,115 @@
           "unit": "enum: electron | fast_ion",
           "required": false,
           "description": "Select the nonthermal gyrotropic population whose momentum-space shape is inferred.",
-          "required_when": "full_em_gyrotropic_population_shape"
+          "required_when": {
+            "model": [
+              "cts_full_em_gyrotropic_population_shape"
+            ]
+          }
         },
         {
           "name": "p_perpendicular_kg_m_s",
           "unit": "kg m s^-1; strictly positive increasing grid",
           "required": false,
           "description": "Perpendicular momentum grid; at least four nodes, integrated with 2*pi*p_perp*dp_perp*dp_parallel.",
-          "required_when": "full_em_gyrotropic_population_shape"
+          "required_when": {
+            "model": [
+              "cts_full_em_gyrotropic_population_shape"
+            ]
+          }
         },
         {
           "name": "p_parallel_kg_m_s",
           "unit": "kg m s^-1; strictly increasing grid",
           "required": false,
           "description": "Parallel momentum grid; at least four nodes.",
-          "required_when": "full_em_gyrotropic_population_shape"
+          "required_when": {
+            "model": [
+              "cts_full_em_gyrotropic_population_shape"
+            ]
+          }
         },
         {
           "name": "initial_distribution_kg_m_s_inverse3",
           "unit": "n_p_perp x n_p_parallel; non-negative",
           "required": false,
           "description": "Initial gyrotropic momentum-space density; normalized internally with the cylindrical momentum-space measure.",
-          "required_when": "full_em_gyrotropic_population_shape"
+          "required_when": {
+            "model": [
+              "cts_full_em_gyrotropic_population_shape"
+            ]
+          }
         },
         {
           "name": "regularization_matrix",
           "unit": "L acting on flattened momentum-space distribution",
           "required": false,
           "description": "Explicit physical-space regularizer; its rows do not contribute to data-only identifiability.",
-          "required_when": "full_em_gyrotropic_population_shape"
+          "required_when": {
+            "model": [
+              "cts_full_em_gyrotropic_population_shape"
+            ]
+          }
         },
         {
           "name": "population_density_m3",
           "unit": "m^-3; positive fixed external input",
           "required": false,
           "description": "Required for fast-ion shape inversion; not inferred by this route.",
-          "required_when": "full_em_gyrotropic_population_shape when population_kind='fast_ion'"
+          "required_when": {
+            "model": [
+              "cts_full_em_gyrotropic_population_shape"
+            ],
+            "population_kind": [
+              "fast_ion"
+            ]
+          }
         },
         {
           "name": "population_mass_amu",
           "unit": "amu; positive fixed external input",
           "required": false,
           "description": "Required for fast-ion shape inversion.",
-          "required_when": "full_em_gyrotropic_population_shape when population_kind='fast_ion'"
+          "required_when": {
+            "model": [
+              "cts_full_em_gyrotropic_population_shape"
+            ],
+            "population_kind": [
+              "fast_ion"
+            ]
+          }
         },
         {
           "name": "population_charge_state",
           "unit": "positive charge state",
           "required": false,
           "description": "Required for fast-ion shape inversion.",
-          "required_when": "full_em_gyrotropic_population_shape when population_kind='fast_ion'"
+          "required_when": {
+            "model": [
+              "cts_full_em_gyrotropic_population_shape"
+            ],
+            "population_kind": [
+              "fast_ion"
+            ]
+          }
         },
         {
           "name": "electron_flow_projection_m_s",
           "unit": "m s^-1; fixed external projection",
           "required": true,
           "description": "Must be explicitly zero for nonthermal electron shape fitting; required as an external bulk-flow input for fast-ion fitting.",
-          "required_when": "full_em_gyrotropic_population_shape"
+          "required_when": {
+            "model": [
+              "cts_full_em_gyrotropic_population_shape"
+            ]
+          }
         },
         {
           "name": "max_nfev",
           "unit": "integer >=10",
           "required": false,
           "description": "Maximum nonlinear least-squares function evaluations.",
-          "applies_when_model": "full_em_gyrotropic_population_shape"
+          "applies_when_model": "cts_full_em_gyrotropic_population_shape"
         }
       ],
       "output_specs": [
