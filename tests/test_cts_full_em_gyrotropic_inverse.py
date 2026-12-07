@@ -131,6 +131,7 @@ def test_relativistic_gyrotropic_cts_inverse_is_connected_to_dashboard_and_regis
     assert "Lorentz-transformed relativistic stress-energy tensor" in advanced_dashboard
     assert "tis.products.thomson.api.run_advanced_physics" in advanced_dashboard
     assert "midpoint-edge finite-volume" in advanced_dashboard
+    assert "data_only_or_regularized_jacobian_rank" in advanced_dashboard
 
     formula = json.loads((root / "FORMULA_REGISTRY.json").read_text(encoding="utf-8"))
     packaged_formula = json.loads((root / "tis" / "data" / "FORMULA_REGISTRY.json").read_text(encoding="utf-8"))
