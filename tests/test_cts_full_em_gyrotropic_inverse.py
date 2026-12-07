@@ -124,6 +124,7 @@ def test_relativistic_gyrotropic_cts_inverse_is_connected_to_dashboard_and_regis
     assert "population_relativistic_moments_identified" in advanced_dashboard
     assert "central relativistic momentum-flux moment" in advanced_dashboard
     assert "tis.products.thomson.api.run_advanced_physics" in advanced_dashboard
+    assert "midpoint-edge finite-volume" in advanced_dashboard
 
     formula = json.loads((root / "FORMULA_REGISTRY.json").read_text(encoding="utf-8"))
     packaged_formula = json.loads((root / "tis" / "data" / "FORMULA_REGISTRY.json").read_text(encoding="utf-8"))
@@ -205,12 +206,26 @@ def test_full_em_gyrotropic_registry_conditionals_match_the_declared_model_value
     )
     contract = cts["execution_contract"]
     model_spec = next(item for item in contract["input_specs"] if item["name"] == "model")
+    declared_models = model_spec["unit"].split(";")[0]
+    model_values = {value.strip() for value in declared_models.split(",")}
     model_value = "full_em_gyrotropic_vdf_shape"
-    assert model_value in model_spec["unit"]
+    assert model_value in model_values
     for item in contract["input_specs"]:
-        condition = item.get("required_when") or item.get("applies_when_model")
-        if condition and "full_em_gyrotropic_population_shape" in condition:
-            assert False, f"{item['name']} references a model value not accepted by the model input"
-    for item in contract["output_specs"]:
-        if item.get("available_when_model") == "full_em_gyrotropic_population_shape":
-            assert False, f"{item['name']} references a model value not accepted by the model input"
+        required_when = item.get("required_when")
+        if isinstance(required_when, dict):
+            for selected_model in required_when.get("model", []):
+                assert selected_model in model_values, (
+                    f"{item['name']} requires undeclared model selector {selected_model}"
+                )
+        applies_when = item.get("applies_when_model")
+        if isinstance(applies_when, str):
+            for selected_model in applies_when.split(" or "):
+                assert selected_model.strip() in model_values, (
+                    f"{item['name']} applies to undeclared model selector {selected_model}"
+                )
+    for item in contract["execution_contract"]["output_specs"] if "execution_contract" in contract else contract["output_specs"]:
+        selected_model = item.get("available_when_model")
+        if selected_model is not None:
+            assert selected_model in model_values, (
+                f"{item['name']} is available for undeclared model selector {selected_model}"
+            )
