@@ -7581,7 +7581,8 @@
       "tokamak_analysis.thomson_workflow.reconstruct_thomson_profile_from_spectra",
       "tokamak_analysis.thomson_workflow.reconstruct_psf_aware_thomson_profile",
       "tokamak_analysis.thomson_gap_closure.reconstruct_psf_aware_thomson_profile",
-      "tokamak_analysis.thomson_joint_spatial_spectral.reconstruct_joint_thomson_spatial_spectra"
+      "tokamak_analysis.thomson_joint_spatial_spectral.reconstruct_joint_thomson_spatial_spectra",
+      "tis.products.thomson.api.reconstruct_joint_spatial_spectra"
     ],
     "implementation_status": "Complete as a profile-oriented output of the canonical measured-spectrum physical inference; no separate profile-point input or duplicated physical model is exposed.",
     "execution_contract": {
@@ -8102,7 +8103,8 @@
       "function_links": [
         "tokamak_analysis.thomson_workflow.reconstruct_thomson_profile_from_spectra",
         "tokamak_analysis.thomson_workflow.reconstruct_thomson_joint_spatial_spectra",
-        "tokamak_analysis.thomson_joint_spatial_spectral.reconstruct_joint_thomson_spatial_spectra"
+        "tokamak_analysis.thomson_joint_spatial_spectral.reconstruct_joint_thomson_spatial_spectra",
+        "tis.products.thomson.api.reconstruct_joint_spatial_spectra"
       ],
       "raw_data_to_physics": false,
       "note": "This registered profile subanalysis consumes measured calibrated optical Thomson spectra and delegates to the canonical physical forward model. It never accepts pre-derived ne/Te profiles.",
@@ -8157,6 +8159,15 @@
           "uncertainty": "Full joint covariance propagated by the analytic delta-method Jacobian; singular at rho_pol=0.",
           "scope": "Uses externally supplied equilibrium and channel-to-flux mapping. Does not reconstruct equilibrium and does not infer rho_tor."
         }
+      ],
+      "test_links": [
+        "tests/test_thomson_joint_spatial_spectral.py::test_joint_spatial_spectral_inverse_recovers_synthetic_te_and_flow_profiles",
+        "tests/test_thomson_joint_spatial_spectral.py::test_regularization_does_not_manufacture_data_identifiability",
+        "tests/test_thomson_joint_spatial_spectral.py::test_joint_spatial_inverse_propagates_full_spatial_mixing_operator_covariance",
+        "tests/test_thomson_joint_spatial_spectral.py::test_joint_spatial_spectral_inverse_propagates_gaussian_psf_calibration_uncertainty",
+        "tests/test_thomson_joint_spatial_spectral.py::test_edge_preserving_spatial_regularization_is_available_through_public_dispatcher",
+        "tests/test_thomson_joint_spatial_spectral.py::test_joint_spatial_inverse_is_exposed_through_thomson_product_api",
+        "tests/test_thomson_joint_spatial_spectral.py::test_joint_spatial_inverse_product_api_is_declared_in_canonical_registry"
       ]
     },
     "scientific_references": [
