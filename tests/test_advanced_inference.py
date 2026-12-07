@@ -818,3 +818,44 @@ def test_product_3d_evdf_exposes_temperature_tensor_covariance():
         scale**2 * result["velocity_covariance_tensor_covariance_m4_s4"],
         rtol=1e-12, atol=0.0,
     )
+
+
+
+def test_tikhonov_distribution_covariance_uses_data_only_sandwich_meat():
+    from tis.physics.shared.advanced_inference import _tikhonov_frequentist_sandwich_covariance
+
+    data_jacobian = np.array([[1.0, 0.2], [0.3, 1.0], [0.8, -0.4], [0.1, 0.7]])
+    regularization_jacobian = np.array([[2.0, -1.0], [-0.5, 1.5]])
+    full_jacobian = np.vstack((data_jacobian, regularization_jacobian))
+    hessian_inverse = np.linalg.inv(full_jacobian.T @ full_jacobian)
+    expected = hessian_inverse @ data_jacobian.T @ data_jacobian @ hessian_inverse
+    actual = _tikhonov_frequentist_sandwich_covariance(full_jacobian, data_jacobian.shape[0])
+    np.testing.assert_allclose(actual, expected, rtol=1e-12, atol=1e-14)
+    assert not np.allclose(actual, hessian_inverse)
+    np.testing.assert_allclose(actual, actual.T, rtol=0.0, atol=1e-14)
+    assert np.linalg.eigvalsh(actual)[0] >= -1e-12
+
+
+def test_nonlinear_nonnegative_distribution_reports_frequentist_regularized_covariance():
+    from tis.physics.shared.advanced_inference import fit_nonlinear_nonnegative_distribution
+
+    rng = np.random.default_rng(42)
+    kernel = rng.uniform(0.2, 1.0, size=(30, 5))
+    weights = np.linspace(0.7, 1.1, 5)
+    truth = np.array([0.1, 0.2, 0.3, 0.25, 0.15])
+    truth /= weights @ truth
+    measured = 2.5 * (kernel @ truth) + 0.03
+    result = fit_nonlinear_nonnegative_distribution(
+        measured, np.ones(5) / weights.sum(), weights,
+        forward_model=lambda pdf: kernel @ pdf,
+        regularization_matrix=np.diff(np.eye(5), n=2, axis=0),
+        regularization_strength=1e-3,
+        measurement_uncertainty=np.full(measured.size, 0.02),
+        max_nfev=500,
+    )
+    assert result["status"] == "identified_conditional_distribution_shape"
+    assert result["covariance_method"] == "frequentist_tikhonov_sandwich_Hinv_JdataT_Jdata_Hinv"
+    covariance = result["distribution_covariance"]
+    assert covariance.shape == (5, 5)
+    np.testing.assert_allclose(covariance, covariance.T, rtol=1e-9, atol=1e-12)
+    assert np.linalg.eigvalsh(covariance)[0] >= -1e-10 * max(np.max(np.abs(covariance)), 1e-300)
