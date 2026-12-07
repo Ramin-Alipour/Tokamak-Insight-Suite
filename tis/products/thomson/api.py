@@ -317,3 +317,16 @@ __all__ = [
     "calculate_cts_multi_population_tabulated_evdf_spectrum",
     "fit_full_em_cts_spatial_profiles",
 ]
+
+
+
+def reconstruct_joint_spatial_spectra(*args: Any, **kwargs: Any) -> Any:
+    """Run the joint wavelength-resolved spatial Thomson inverse (Analysis 1).
+
+    This is the stable product-API entry point for the calibrated channel-by-
+    wavelength inverse. It forwards the measured mixing/PSF and spectral
+    response operators to the physical solver; it does not estimate those
+    calibration operators from the plasma spectra.
+    """
+    from .physics.thomson_workflow import reconstruct_thomson_joint_spatial_spectra
+    return reconstruct_thomson_joint_spatial_spectra(*args, **kwargs)
