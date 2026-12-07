@@ -1486,11 +1486,11 @@ def render_advanced_thomson_physics_page(st) -> None:
                 moments = identified if identified is not None else (candidate or {})
                 st.subheader("CTS Full-EM — relativistic gyrotropic population moments")
                 st.latex(
-                    r" d^3p=2\\pi p_\\perp dp_\\perp dp_\\parallel,\\quad "
-                    r"\\gamma=\\sqrt{1+\\frac{p_\\perp^2+p_\\parallel^2}{m^2c^2}},\\quad "
-                    r"T_\\parallel=\\frac{\\langle(p_\\parallel-\\langle p_\\parallel\\rangle)"
-                    r"(v_\\parallel-\\langle v_\\parallel\\rangle)\\rangle}{e},\\quad "
-                    r"T_\\perp=\\frac{\\langle p_\\perp v_\\perp\\rangle}{2e}"
+                    r" d^3p=2\pi p_\perp dp_\perp dp_\parallel,\quad "
+                    r"\gamma=\sqrt{1+\frac{p_\perp^2+p_\parallel^2}{m^2c^2}},\quad "
+                    r"T_\parallel=\frac{\langle(p_\parallel-\langle p_\parallel\rangle)"
+                    r"(v_\parallel-\langle v_\parallel\rangle)\rangle}{e},\quad "
+                    r"T_\perp=\frac{\langle p_\perp v_\perp\rangle}{2e}"
                 )
                 st.write({
                     "population_kind": result.get("population_kind"),
