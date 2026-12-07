@@ -132,6 +132,17 @@ MODEL_LABELS["landau_fdt_full_em_response"] = "Full-EM CTS — conserving Landau
 MODEL_LABELS["landau_fdt_full_em_field_fluctuations"] = "Full-EM CTS — Maxwell propagation of Landau–FDT electric and magnetic fluctuations"
 
 MODEL_PHYSICS_NOTES = {
+    "cts_full_em_gyrotropic_population_shape": (
+        "Magnetized relativistic Full-EM CTS inverse for a normalized gyrotropic electron or fast-ion "
+        "momentum distribution f(p_perp,p_parallel). Each optimizer evaluation uses the relativistic "
+        "Vlasov conductivity, Klimontovich orbit-noise covariance and second-order kinetic scattering "
+        "vertex. The cylindrical measure is d^3p=2*pi*p_perp*dp_perp*dp_parallel with midpoint-edge "
+        "finite-volume cell widths shared by the inverse, forward response and moments. Reported "
+        "parallel pressure is the central comoving momentum-flux moment; bulk-flow energy is excluded. "
+        "The bulk plasma, density, field, geometry, polarization and receiver response remain fixed "
+        "external inputs. Data-only Jacobian rank gates whether the VDF and its covariance are identified; "
+        "a regularized candidate is never promoted to a measured distribution."
+    ),
     "thomson_projected_evdf": (
         "Non-negative 1-D q-projected electron EVDF inversion. The finite-bin Doppler "
         "operator is composed with the measured detector response and explicit background; "
