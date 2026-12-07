@@ -7761,7 +7761,8 @@
       "tokamak_analysis.thomson_workflow.reconstruct_psf_aware_thomson_profile",
       "tokamak_analysis.thomson_gap_closure.reconstruct_psf_aware_thomson_profile",
       "tokamak_analysis.thomson_joint_spatial_spectral.reconstruct_joint_thomson_spatial_spectra",
-      "tis.products.thomson.api.reconstruct_joint_spatial_spectra"
+      "tis.products.thomson.api.reconstruct_joint_spatial_spectra",
+      "tis.products.thomson.reconstruct_joint_spatial_spectra"
     ],
     "implementation_status": "Complete as a profile-oriented output of the canonical measured-spectrum physical inference; no separate profile-point input or duplicated physical model is exposed.",
     "execution_contract": {
@@ -8283,7 +8284,8 @@
         "tokamak_analysis.thomson_workflow.reconstruct_thomson_profile_from_spectra",
         "tokamak_analysis.thomson_workflow.reconstruct_thomson_joint_spatial_spectra",
         "tokamak_analysis.thomson_joint_spatial_spectral.reconstruct_joint_thomson_spatial_spectra",
-        "tis.products.thomson.api.reconstruct_joint_spatial_spectra"
+        "tis.products.thomson.api.reconstruct_joint_spatial_spectra",
+        "tis.products.thomson.reconstruct_joint_spatial_spectra"
       ],
       "raw_data_to_physics": false,
       "note": "This registered profile subanalysis consumes measured calibrated optical Thomson spectra and delegates to the canonical physical forward model. It never accepts pre-derived ne/Te profiles.",
